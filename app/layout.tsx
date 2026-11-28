@@ -22,7 +22,7 @@ export const viewport: Viewport = { themeColor: '#f2efe9', width: 'device-width'
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es" className={`${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="es" className={`${geistMono.variable} h-full`} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />

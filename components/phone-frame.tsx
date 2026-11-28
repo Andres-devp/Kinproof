@@ -15,8 +15,8 @@ interface Props {
 export function PhoneFrame({ children, etiqueta, sublabel, vibrar = 0, fondo = 'bg-white', overlay }: Props) {
   return (
     <figure className="flex flex-col items-center gap-3" aria-label={`Teléfono de ${etiqueta}`}>
-      <figcaption className="hidden w-full items-baseline justify-between px-2 lg:flex">
-        <span className="font-display text-[17px] font-bold">{etiqueta}</span>
+      <figcaption className="hidden w-full flex-col gap-0.5 px-2 lg:flex">
+        <span className="font-display text-[20px] font-extrabold leading-none">{etiqueta}</span>
         {sublabel && <span className="font-mono text-[11px] uppercase tracking-wide text-tinta-3">{sublabel}</span>}
       </figcaption>
       <div

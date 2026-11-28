@@ -11,8 +11,8 @@
   --color-papel-2: #e8e3d9;
   --color-linea: #d6cfc2;
   --color-tinta: #121212;
-  --color-tinta-2: #57524a;
-  --color-tinta-3: #8b857b;
+  --color-tinta-2: #3f3b35;
+  --color-tinta-3: #6f695f;
   --color-cobalto: #2340f5;
   --color-cobalto-claro: #e4e8ff;
   --color-verde: #0f8a4b;
@@ -58,6 +58,7 @@ body {
   background: var(--color-papel);
   color: var(--color-tinta);
   font-feature-settings: "ss01", "ss02";
+  font-weight: 500;
 }
 
 /* Textura de papel muy sutil (ruido SVG), en vez de degradados */

@@ -58,28 +58,6 @@ function TabsMovil() {
   );
 }
 
-/** Mini ilustración del momento wow: el mismo texto, dos remitentes, dos veredictos. */
-function DosVeredictos() {
-  const filas = [
-    { numero: '+58 412 555 0199', nota: 'número nuevo', veredicto: 'Ese no es Carlos', color: 'bg-rojo' },
-    { numero: '+56 9 8123 4567', nota: 'verificado desde 2023', veredicto: 'Es Carlos de verdad', color: 'bg-verde' },
-  ];
-  return (
-    <div className="mt-5 overflow-hidden rounded-[16px] border border-linea bg-white">
-      <p className="border-b border-linea px-4 py-3 text-[14px] italic leading-snug text-tinta-2">«Mamá, soy Carlos. Mándame US$120 por pago móvil…»</p>
-      {filas.map((f) => (
-        <div key={f.numero} className="flex items-center gap-3 border-b border-linea px-4 py-2.5 last:border-b-0">
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-[12px]">{f.numero}</p>
-            <p className="text-[11.5px] text-tinta-3">{f.nota}</p>
-          </div>
-          <span className={`shrink-0 rounded-[8px] px-2.5 py-1 text-[12.5px] font-bold text-white ${f.color}`}>{f.veredicto}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Demo() {
   const montado = useMontado();
   const escritorio = useEsEscritorio();
@@ -93,6 +71,11 @@ export function Demo() {
   if (!escritorio) {
     return (
       <div className="flex flex-col gap-3 px-3">
+        <div className="px-1 pb-1">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-cobalto">Demo interactiva</p>
+          <h2 className="mt-1 font-display text-[32px] font-extrabold leading-none tracking-[-0.02em]">Dos teléfonos, una familia.</h2>
+          <p className="mt-2 text-[15px] font-medium leading-snug text-tinta-2">Rosa recibe el mensaje; Carlos, su hijo, recibe las alertas. Cambia de teléfono con las pestañas.</p>
+        </div>
         <TabsMovil />
         <Guia compacta />
         <div className="overflow-hidden rounded-[18px] border border-linea">
@@ -122,24 +105,24 @@ export function Demo() {
     <div className="mx-auto grid max-w-[1320px] items-start gap-x-10 gap-y-10 px-6 xl:grid-cols-[minmax(300px,360px)_auto_auto] xl:justify-center">
       <aside className="flex flex-col gap-8 xl:sticky xl:top-6">
         <div>
-          <h2 className="font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.03em]">
-            El mismo mensaje,
+          <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-cobalto">Demo interactiva</p>
+          <h2 className="mt-2 font-display text-[40px] font-extrabold leading-[0.95] tracking-[-0.03em]">
+            Dos teléfonos,
             <br />
-            dos veredictos.
+            una familia.
           </h2>
-          <p className="mt-4 text-[15.5px] leading-relaxed text-tinta-2">
-            Kinproof no adivina si algo «parece estafa»: revisa si de verdad viene de la familia de Rosa.
+          <p className="mt-3 text-[15.5px] font-medium leading-relaxed text-tinta-2">
+            A la izquierda, Rosa: la mamá que recibe el mensaje. A la derecha, Carlos: su hijo en Chile, que recibe las alertas. Sigue los pasos.
           </p>
-          <DosVeredictos />
         </div>
         <Guia />
         <PresenterPanel />
       </aside>
       <div className="flex flex-wrap justify-center gap-10 xl:contents">
-        <PhoneFrame etiqueta="Rosa, 68" sublabel="Valencia · VE · recibe remesas">
+        <PhoneFrame etiqueta="Rosa · la mamá" sublabel="Valencia, VE · recibe el mensaje">
           <RosaApp />
         </PhoneFrame>
-        <PhoneFrame etiqueta="Carlos, 31" sublabel="Santiago · CL · guardián" vibrar={vibrar}>
+        <PhoneFrame etiqueta="Carlos · el hijo" sublabel="Santiago, CL · recibe la alerta" vibrar={vibrar}>
           <CarlosApp />
         </PhoneFrame>
       </div>
