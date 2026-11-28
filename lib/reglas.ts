@@ -1,7 +1,7 @@
 /**
  * Motor de reglas de Kinproof: PURO y determinístico.
  *
- * Claude extrae y explica; las reglas deciden; los humanos confirman.
+ * La IA extrae y explica; las reglas deciden; los humanos confirman.
  * La IA solo puede SUBIR el riesgo: riesgo final = max(riesgoReglas, riesgo_ia).
  */
 import type { Extraccion, Familiar, GrafoFamiliar, Prueba, ResultadoReglas, Riesgo } from './types';

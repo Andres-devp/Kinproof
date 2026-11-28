@@ -84,7 +84,7 @@ export function PresenterPanel() {
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={modoVivo} onChange={(e) => setModoVivo(e.target.checked)} className="peer sr-only" />
           <span className="relative h-[18px] w-8 rounded-full bg-linea transition after:absolute after:left-[3px] after:top-[3px] after:size-3 after:rounded-full after:bg-white after:transition peer-checked:bg-cobalto peer-checked:after:translate-x-[14px] peer-focus-visible:ring-2 peer-focus-visible:ring-cobalto/40" />
-          E1–E3 en vivo con Claude
+          E1–E3 con IA en vivo
         </label>
         <button
           type="button"

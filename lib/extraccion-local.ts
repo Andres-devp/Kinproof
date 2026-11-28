@@ -1,7 +1,7 @@
 /**
  * Extractor de respaldo basado en patrones (sin IA). Se usa cuando no hay API key
- * o la llamada a Claude falla, para que "Prueba con tu propio mensaje" nunca se rompa.
- * Devuelve el mismo contrato que la extracción de Claude.
+ * o la llamada a la IA falla, para que "Prueba con tu propio mensaje" nunca se rompa.
+ * Devuelve el mismo contrato que la extracción con IA.
  */
 import { GRAFO } from './familia';
 import { plano } from './reglas';

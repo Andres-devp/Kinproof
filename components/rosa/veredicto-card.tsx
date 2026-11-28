@@ -15,7 +15,7 @@ export const TONO: Record<Riesgo, { bloque: string; icono: string; etiqueta: str
   rojo: { bloque: 'bg-rojo', icono: 'bg-rojo-claro text-rojo', etiqueta: 'Rojo · no pagues' },
 };
 
-const FUENTE = { vivo: 'Claude en vivo', cache: 'Respuesta precargada', respaldo: 'Modo respaldo, sin IA' } as const;
+const FUENTE = { vivo: 'IA en vivo', cache: 'Respuesta precargada', respaldo: 'Modo respaldo, sin IA' } as const;
 
 export function VeredictoCard() {
   const v = useDemo((s) => s.veredicto);
@@ -108,7 +108,7 @@ export function VeredictoCard() {
           </Boton>
         )}
         <p className="pb-1 text-center font-mono text-[10.5px] uppercase tracking-wide text-tinta-3">
-          {FUENTE[v.fuente]}
+          {v.fuente === 'vivo' && v.modelo ? `${FUENTE.vivo} · ${v.modelo}` : FUENTE[v.fuente]}
           {v.ms > 0 && ` · ${(v.ms / 1000).toFixed(1)} s`} · las reglas deciden
         </p>
       </div>

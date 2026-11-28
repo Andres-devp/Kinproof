@@ -6,9 +6,9 @@ import { Logo } from '@/components/logo';
 export const metadata: Metadata = { title: 'Cómo funciona · Kinproof' };
 
 const PIPELINE = [
-  { n: '01', titulo: 'Extraer', quien: 'Claude Haiku 5.5', texto: 'Convierte el mensaje o la captura en hechos (JSON validado con Zod): quién dice ser, número, monto, cuenta, urgencia, secreto.' },
+  { n: '01', titulo: 'Extraer', quien: 'IA intercambiable · NVIDIA, Claude, OpenAI…', texto: 'Convierte el mensaje o la captura en hechos (JSON validado con Zod): quién dice ser, número, monto, cuenta, urgencia, secreto.' },
   { n: '02', titulo: 'Decidir', quien: 'Motor de reglas · TypeScript puro con tests', texto: 'Compara los hechos con el grafo familiar verificado: teléfonos y dispositivos, envíos previos, cuentas de siempre. Riesgo = max(reglas, IA).', fuerte: true },
-  { n: '03', titulo: 'Explicar', quien: 'Claude', texto: 'Le habla a Rosa con cariño usando SOLO las pruebas que encontraron las reglas. No puede cambiar el veredicto.' },
+  { n: '03', titulo: 'Explicar', quien: 'IA', texto: 'Le habla a Rosa con cariño usando SOLO las pruebas que encontraron las reglas. No puede cambiar el veredicto.' },
   { n: '04', titulo: 'Confirmar', quien: 'Humanos', texto: 'Si Rosa igual quiere pagar a una cuenta nueva, su guardián confirma o bloquea. La regla la eligió ella y nunca es un veto permanente.' },
 ];
 
@@ -44,7 +44,7 @@ export default function ComoFunciona() {
 
       <section className="grid gap-8 py-14 md:grid-cols-[1.3fr_1fr] md:items-end">
         <h1 className="font-display text-[48px] font-extrabold leading-[0.92] tracking-[-0.035em] sm:text-[68px]">
-          Claude extrae y explica. Las reglas deciden. <span className="text-cobalto">Los humanos confirman.</span>
+          La IA extrae y explica. Las reglas deciden. <span className="text-cobalto">Los humanos confirman.</span>
         </h1>
         <p className="text-[17px] leading-relaxed text-tinta-2">
           Los detectores genéricos preguntan «¿esto parece estafa?». Kinproof pregunta «¿esto viene de tu familia de verdad?», y eso solo lo puede

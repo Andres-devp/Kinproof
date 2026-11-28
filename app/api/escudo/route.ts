@@ -1,17 +1,15 @@
-import { anthropic } from '@ai-sdk/anthropic';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { extraccionLocal } from '@/lib/extraccion-local';
 import { GRAFO, familiarPorId } from '@/lib/familia';
-import { PROMPT_EXTRAER, promptExplicar } from '@/lib/prompts';
+import { extraerJSON, type IAConfigurada, iaConfigurada } from '@/lib/ia';
+import { FORMATO_JSON, PROMPT_EXTRAER, promptExplicar } from '@/lib/prompts';
 import { limitar } from '@/lib/rate-limit';
 import { evaluar } from '@/lib/reglas';
 import type { Extraccion, Fuente } from '@/lib/types';
 import { construirVeredicto, explicacionLocal } from '@/lib/veredicto';
 
 export const maxDuration = 30;
-
-const MODELO = 'claude-haiku-5-5';
 
 const ExtraccionSchema = z.object({
   remitente_numero: z.string().nullable(),
@@ -39,36 +37,66 @@ const BodySchema = z.object({
   llamadaActiva: z.boolean().optional().default(false),
 });
 
-const hayClave = () => Boolean(process.env.ANTHROPIC_API_KEY);
+type Parte = { type: 'text'; text: string } | { type: 'file'; mediaType: string; data: string };
 
-async function extraerConClaude(texto: string, remitente: string | null | undefined, imagenDataUrl: string | null | undefined) {
-  const content: ({ type: 'text'; text: string } | { type: 'file'; mediaType: string; data: string })[] = [
-    { type: 'text', text: `Remitente (si se conoce): ${remitente || 'desconocido'}\nMensaje:\n<mensaje>\n${texto || '(ver imagen)'}\n</mensaje>` },
-  ];
-  if (imagenDataUrl) {
-    const [cabecera, datos] = imagenDataUrl.split(',');
-    content.push({ type: 'file', mediaType: cabecera.slice(5, cabecera.indexOf(';')), data: datos });
+/** Ordena la respuesta de un modelo sin salida estructurada antes de validarla con Zod. */
+function normalizar(obj: unknown): unknown {
+  if (!obj || typeof obj !== 'object') return obj;
+  const o = { ...(obj as Record<string, unknown>) };
+  for (const k of ['remitente_numero', 'remitente_dice_ser', 'monto', 'cuenta_destino']) if (o[k] === undefined || o[k] === '') o[k] = null;
+  if (!Array.isArray(o.otras_senales)) o.otras_senales = [];
+  o.otras_senales = (o.otras_senales as unknown[]).map(String).slice(0, 5);
+  if (typeof o.riesgo_ia === 'string') o.riesgo_ia = o.riesgo_ia.toLowerCase().replace('á', 'a');
+  if (o.monto && typeof o.monto === 'object') {
+    const m = o.monto as Record<string, unknown>;
+    m.valor = Number(m.valor);
+    if (!['USD', 'VES', 'otro'].includes(String(m.moneda))) m.moneda = 'otro';
+    if (!Number.isFinite(m.valor)) o.monto = null;
   }
-  const { output } = await generateText({
-    model: anthropic(MODELO),
-    instructions: PROMPT_EXTRAER,
-    output: Output.object({ schema: ExtraccionSchema }),
-    messages: [{ role: 'user', content }],
-    maxRetries: 1,
-    timeout: 12_000,
-  });
-  return output as Extraccion;
+  return o;
 }
 
-async function explicarConClaude(datos: object) {
+async function extraerConIA(ia: IAConfigurada, texto: string, remitente: string | null | undefined, imagenDataUrl: string | null | undefined) {
+  const mensaje = `Remitente (si se conoce): ${remitente || 'desconocido'}\nMensaje:\n<mensaje>\n${texto || '(ver imagen)'}\n</mensaje>`;
+  const imagen: Parte[] = [];
+  if (imagenDataUrl) {
+    const [cabecera, datos] = imagenDataUrl.split(',');
+    imagen.push({ type: 'file', mediaType: cabecera.slice(5, cabecera.indexOf(';')), data: datos });
+  }
+
+  if (ia.salidaEstructurada) {
+    const { output } = await generateText({
+      model: ia.modelo,
+      instructions: PROMPT_EXTRAER,
+      output: Output.object({ schema: ExtraccionSchema }),
+      messages: [{ role: 'user', content: [{ type: 'text', text: mensaje }, ...imagen] }],
+      maxRetries: 1,
+      timeout: 15_000,
+    });
+    return output as Extraccion;
+  }
+
+  // Modelos sin salida estructurada (p. ej. NVIDIA NIM): todo va en el mensaje del usuario
+  // (algunos modelos de visión no aceptan system + imagen) y validamos el JSON con Zod.
   const { text } = await generateText({
-    model: anthropic(MODELO),
-    instructions: promptExplicar(),
-    prompt: JSON.stringify(datos),
+    model: ia.modelo,
+    messages: [{ role: 'user', content: [{ type: 'text', text: `${PROMPT_EXTRAER}\n\n${FORMATO_JSON}\n\n${mensaje}` }, ...imagen] }],
+    temperature: 0,
     maxRetries: 1,
-    timeout: 8_000,
+    timeout: 15_000,
   });
-  return text.trim();
+  return ExtraccionSchema.parse(normalizar(extraerJSON(text))) as Extraccion;
+}
+
+async function explicarConIA(ia: IAConfigurada, datos: object) {
+  const { text } = await generateText({
+    model: ia.modelo,
+    messages: [{ role: 'user', content: `${promptExplicar()}\n\nJSON del veredicto:\n${JSON.stringify(datos)}` }],
+    temperature: 0.4,
+    maxRetries: 1,
+    timeout: 10_000,
+  });
+  return text.trim().replace(/^["“]|["”]$/g, '');
 }
 
 export async function POST(req: Request) {
@@ -83,20 +111,18 @@ export async function POST(req: Request) {
   if (!texto.trim() && !imagenDataUrl) return Response.json({ error: 'Pega un mensaje o sube una captura' }, { status: 400 });
 
   const t0 = Date.now();
+  const ia = iaConfigurada();
   let fuente: Fuente = 'vivo';
 
   // 1) EXTRAER: solo hechos, en JSON. Si no hay IA disponible, el extractor local cubre (salvo imágenes).
   let x: Extraccion;
   try {
-    if (!hayClave()) throw new Error('sin ANTHROPIC_API_KEY');
-    x = await extraerConClaude(texto, remitente, imagenDataUrl);
+    if (!ia) throw new Error('sin proveedor de IA configurado');
+    x = await extraerConIA(ia, texto, remitente, imagenDataUrl);
   } catch (err) {
-    console.warn('[escudo] extracción con Claude no disponible, uso respaldo:', (err as Error).message);
+    console.warn('[escudo] extracción con IA no disponible, uso respaldo:', (err as Error).message);
     if (!texto.trim()) {
-      return Response.json(
-        { error: 'Ahora mismo no puedo leer capturas. Pega el texto del mensaje y lo reviso igual.' },
-        { status: 503 },
-      );
+      return Response.json({ error: 'Ahora mismo no puedo leer capturas. Pega el texto del mensaje y lo reviso igual.' }, { status: 503 });
     }
     x = extraccionLocal(texto, remitente);
     fuente = 'respaldo';
@@ -106,23 +132,26 @@ export async function POST(req: Request) {
   // 2) DECIDIR: reglas determinísticas contra el grafo familiar. max(reglas, IA).
   const r = evaluar(x, GRAFO, { llamadaActiva, textoOriginal: texto });
 
-  // 3) EXPLICAR: Claude redacta para Rosa SOLO con los hechos que decidieron las reglas.
+  // 3) EXPLICAR: la IA redacta para Rosa SOLO con los hechos que decidieron las reglas.
   let explicacion = explicacionLocal(r, x, { llamadaActiva });
-  if (fuente === 'vivo') {
+  if (fuente === 'vivo' && ia) {
     try {
       const nombre = (id?: string) => familiarPorId(id)?.nombre.split(' ')[0] ?? null;
-      const generada = await explicarConClaude({
+      const generada = await explicarConIA(ia, {
         riesgo: r.riesgo,
         suplantado: nombre(r.familiarSuplantado),
         verificado: nombre(r.familiarVerificado),
         llamada_activa: llamadaActiva,
         pruebas: r.pruebas.map((p) => p.texto),
       });
-      if (generada) explicacion = generada;
+      if (generada && generada.length < 400) explicacion = generada;
     } catch (err) {
-      console.warn('[escudo] explicación con Claude falló, uso plantilla:', (err as Error).message);
+      console.warn('[escudo] explicación con IA falló, uso plantilla:', (err as Error).message);
     }
   }
 
-  return Response.json(construirVeredicto(r, x, explicacion, fuente, Date.now() - t0));
+  return Response.json({
+    ...construirVeredicto(r, x, explicacion, fuente, Date.now() - t0),
+    modelo: fuente === 'vivo' && ia ? `${ia.nombreProveedor} · ${ia.etiqueta}` : undefined,
+  });
 }

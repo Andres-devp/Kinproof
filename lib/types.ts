@@ -46,7 +46,7 @@ export interface GrafoFamiliar {
   reglasAceptadas: { pausaBeneficiarioNuevoUSD: number; minutosEspera: number; guardianId: string };
 }
 
-/** Salida de la EXTRACCIÓN (Claude o el extractor local). Solo hechos: no decide. */
+/** Salida de la EXTRACCIÓN (la IA o el extractor local). Solo hechos: no decide. */
 export interface Extraccion {
   remitente_numero: string | null;
   remitente_dice_ser: string | null;
@@ -93,4 +93,6 @@ export interface Veredicto extends ResultadoReglas {
   extraccion: Extraccion;
   fuente: Fuente;
   ms: number;
+  /** Proveedor y modelo que respondió en vivo ("NVIDIA · llama-3.2-90b-vision-instruct"). */
+  modelo?: string;
 }

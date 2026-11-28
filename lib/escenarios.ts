@@ -13,7 +13,7 @@ export interface Escenario {
   nombreChat: string;
   texto: string;
   hora: string;
-  /** Extracción revisada a mano (equivale a la salida de Claude para este mensaje). */
+  /** Extracción revisada a mano (equivale a la salida de la IA para este mensaje). */
   extraccion: Extraccion;
   /** Respuesta del impostor / del familiar a la clave familiar. */
   respuestaClave: string;

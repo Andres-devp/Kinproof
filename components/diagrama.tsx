@@ -78,8 +78,8 @@ export function DiagramaArquitectura() {
       <svg viewBox="0 0 1180 600" className="min-w-[860px]" role="img" aria-labelledby="diag-t diag-d">
         <title id="diag-t">Arquitectura de Kinproof</title>
         <desc id="diag-d">
-          El mensaje que recibe Rosa pasa por tres pasos: Claude extrae los hechos, un motor de reglas decide contra el grafo familiar verificado y Claude
-          explica el veredicto. Si Rosa igual quiere pagar a una cuenta nueva, entra la pausa de cuidado y su guardián Carlos confirma o bloquea. Todo se
+          El mensaje que recibe Rosa pasa por tres pasos: la IA extrae los hechos, un motor de reglas decide contra el grafo familiar verificado y
+          la IA explica el veredicto. Si Rosa igual quiere pagar a una cuenta nueva, entra la pausa de cuidado y su guardián Carlos confirma o bloquea. Todo se
           conecta con la autorización en tiempo real de Belo.
         </desc>
         <defs>
@@ -119,9 +119,9 @@ export function DiagramaArquitectura() {
           </text>
         </g>
 
-        <Nodo x={250} y={72} w={190} h={148} n="01 · EXTRAER" titulo="Claude" sub={['texto o captura', '→ hechos en JSON']} ia />
+        <Nodo x={250} y={72} w={190} h={148} n="01 · EXTRAER" titulo="IA" sub={['texto o captura', '→ hechos en JSON']} ia />
         <Nodo x={490} y={58} w={210} h={176} n="02 · DECIDIR" titulo="Reglas" sub={['TypeScript, con tests', 'riesgo = max(reglas, IA)', 'la IA no puede bajarlo']} oscuro />
-        <Nodo x={750} y={72} w={190} h={148} n="03 · EXPLICAR" titulo="Claude" sub={['solo con las pruebas', 'tono cálido + voz']} ia />
+        <Nodo x={750} y={72} w={190} h={148} n="03 · EXPLICAR" titulo="IA" sub={['solo con las pruebas', 'tono cálido + voz']} ia />
 
         {/* Veredicto */}
         <g>

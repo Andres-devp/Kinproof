@@ -19,3 +19,7 @@ Usa SOLO los hechos del JSON. No inventes datos. No menciones porcentajes.
 Si el riesgo es rojo o ambar: empieza con "Mi amor, ese no es <nombre>." (o "Mi amor, cuidado con este mensaje." si no hay nombre suplantado), da la prueba más fuerte y dile qué hacer: no pagar y preguntarle algo que solo su familiar sabe, o llamarlo a su número de siempre.
 Si es verde: confirma con calma ("Es <nombre> de verdad, puedes estar tranquila.").
 Máximo 45 palabras. Solo el texto, sin comillas ni emojis.`;
+
+/** Para modelos sin salida estructurada nativa (p. ej. NVIDIA NIM): el contrato va en el prompt y se valida con Zod. */
+export const FORMATO_JSON = `Responde SOLO con un objeto JSON válido, sin texto antes ni después y sin \`\`\`, con exactamente estas claves:
+{"remitente_numero": string | null, "remitente_dice_ser": string | null, "dice_cambio_de_numero": boolean, "pide_dinero": boolean, "monto": {"valor": number, "moneda": "USD" | "VES" | "otro"} | null, "cuenta_destino": string | null, "urgencia": boolean, "pide_secreto": boolean, "pide_codigo_o_clave": boolean, "otras_senales": string[], "riesgo_ia": "verde" | "ambar" | "rojo"}`;

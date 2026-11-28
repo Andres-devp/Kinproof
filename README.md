@@ -20,9 +20,9 @@ Kinproof pregunta **"¿esto viene de tu familia de verdad?"**, y eso solo lo pue
 
 ## Cómo funciona
 
-1. **Extraer:** Claude (texto o captura, con visión) convierte el mensaje en hechos estructurados (JSON validado con Zod).
+1. **Extraer:** un modelo de IA (texto o captura, con visión) convierte el mensaje en hechos estructurados (JSON validado con Zod).
 2. **Decidir:** un motor de reglas determinístico ([`lib/reglas.ts`](lib/reglas.ts), con tests) compara esos hechos con el grafo familiar: teléfonos y dispositivos verificados, envíos previos, cuentas de siempre.
-3. **Explicar:** Claude le habla a Rosa con cariño, solo con las pruebas que encontraron las reglas. Se lee en voz alta.
+3. **Explicar:** la IA le habla a Rosa con cariño, solo con las pruebas que encontraron las reglas. Se lee en voz alta.
 4. **Confirmar:** si Rosa igual quiere pagar a una cuenta nueva, entra la **pausa de cuidado** (una regla que ella eligió) y su guardián confirma o bloquea con un toque.
 
 > **La IA solo puede agregar fricción, nunca mover ni liberar plata.** Riesgo final = `max(riesgo_reglas, riesgo_IA)`: aunque alguien manipule al modelo con prompt injection, el peor caso es una alerta de más.
@@ -30,10 +30,10 @@ Kinproof pregunta **"¿esto viene de tu familia de verdad?"**, y eso solo lo pue
 ```
  Teléfono de Rosa            /api/escudo (Next.js en Vercel)              Teléfono de Carlos
  ┌──────────────┐ mensaje  ┌─────────────────────────────────────┐
- │ [¿Eres tú?]  │ ───────▶ │ 1. EXTRAER  Claude → JSON (Zod)     │
+ │ [¿Eres tú?]  │ ───────▶ │ 1. EXTRAER  IA → JSON (Zod)         │
  │              │          │ 2. DECIDIR  reglas vs grafo familiar│
  │ veredicto  ◀─┼───────── │    riesgo = max(reglas, IA)         │
- │ + 3 pruebas  │          │ 3. EXPLICAR Claude, tono cálido     │
+ │ + 3 pruebas  │          │ 3. EXPLICAR IA, tono cálido         │
  │ + voz        │          └─────────────────────────────────────┘
  │ [Pagar igual]│── pausa de cuidado (regla de Rosa) ───────────▶  🔔 [No soy yo]
  └──────────────┘
@@ -71,15 +71,27 @@ Extras: **E4 · Llamada** simula una llamada en curso ("Cuelga primero"), y **E3
 ## Robustez de la demo
 
 - Sin login ni landing: `/` abre directo la demo con dos teléfonos (en móvil, pestañas Rosa | Carlos).
-- E1–E3 usan respuestas precargadas (mismas reglas, instantáneas). El interruptor "E1–E3 en vivo con Claude" fuerza la llamada real.
-- **Sin `ANTHROPIC_API_KEY` o si la API falla**, "Prueba el tuyo" cae a un extractor de patrones local ([`lib/extraccion-local.ts`](lib/extraccion-local.ts)) y la UI lo marca como "Modo respaldo". La demo nunca se rompe.
+- E1–E3 usan respuestas precargadas (mismas reglas, instantáneas). El interruptor "E1–E3 con IA en vivo" fuerza la llamada real.
+- **Sin ninguna key de IA o si la API falla**, "Prueba el tuyo" cae a un extractor de patrones local ([`lib/extraccion-local.ts`](lib/extraccion-local.ts)) y la UI lo marca como "Modo respaldo". La demo nunca se rompe.
 - Rate limit de 15 req/min por IP en `/api/escudo`.
 
 ## Stack
 
-Next.js 16 (App Router, Turbopack) · Vercel AI SDK v7 (`generateText` + `Output.object`) · Claude Haiku 5.5 · Zod · Zustand · Tailwind CSS v4 · motion · Vitest · Vercel
+Next.js 16 (App Router, Turbopack) · Vercel AI SDK v7 (`generateText` + `Output.object`) · IA intercambiable (NVIDIA NIM, Claude, OpenAI, Groq, OpenRouter, Gemini) · Zod · Zustand · Tailwind CSS v4 · motion · Vitest · Vercel
 
 **Diseño:** tipografías Cabinet Grotesk + Satoshi de [Fontshare](https://www.fontshare.com) · íconos [Lucide](https://lucide.dev) · paleta armada en [Coolors](https://coolors.co/f2efe9-121212-2340f5-0f8a4b-db8a00-d63a2f) y probada en [Realtime Colors](https://www.realtimecolors.com). Interfaz de Rosa pensada para personas mayores: texto de 17–19 px, áreas táctiles de 56 px o más y como mucho dos acciones principales por pantalla.
+
+## IA intercambiable
+
+Kinproof no depende de un modelo: la IA solo **extrae** hechos y **explica** el veredicto; las reglas deciden. Se elige por variables de entorno ([`lib/ia.ts`](lib/ia.ts)):
+
+| Variable | Ejemplo |
+|---|---|
+| `AI_PROVIDER` | `nvidia` · `anthropic` · `openai` · `groq` · `openrouter` · `google` (vacío = el primero con key) |
+| `AI_MODEL` | `meta/llama-3.2-90b-vision-instruct` (NVIDIA, con visión para capturas) |
+| key | `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, … |
+
+Con Anthropic/OpenAI se usa salida estructurada nativa; con NVIDIA NIM y el resto, el contrato JSON va en el prompt y se valida con Zod. Si la respuesta no es válida, cae al modo respaldo: nunca se rompe la demo y la IA nunca puede bajar el riesgo.
 
 ## Voz (ElevenLabs)
 
@@ -93,7 +105,7 @@ Kinproof le habla a Rosa con una voz en español latino de ElevenLabs ("Lucy", c
 
 ```bash
 npm install
-cp .env.example .env.local   # pon ANTHROPIC_API_KEY y ELEVENLABS_API_KEY (ambas opcionales: sin ellas hay respaldo)
+cp .env.example .env.local   # pon una key de IA (p. ej. NVIDIA_API_KEY); opcional: sin ella hay modo respaldo
 npm run voces                # pregraba las frases del guion con ElevenLabs (una vez)
 npm run dev                  # http://localhost:3000
 npm test                     # tests del motor de reglas
@@ -105,7 +117,8 @@ npm test                     # tests del motor de reglas
 app/
   page.tsx                 demo: teléfono de Rosa + teléfono de Carlos + panel del presentador
   como-funciona/page.tsx   arquitectura y compliance
-  api/escudo/route.ts      extraer (Claude) → decidir (reglas) → explicar (Claude)
+  api/escudo/route.ts      extraer (IA) → decidir (reglas) → explicar (IA)
+  api/voz/route.ts         texto → voz con ElevenLabs (frases nuevas)
   api/tasas/route.ts       proxy USDT/CLP con caché de 60 s y respaldo
 lib/
   reglas.ts                motor de reglas puro (el corazón)
@@ -115,7 +128,7 @@ lib/
   veredicto.ts             títulos, acciones y explicación de respaldo
   store.ts                 estado compartido entre los dos teléfonos (Zustand)
   belo-adapter.ts          contrato con la API B2B de Belo (mock)
-tests/reglas.test.ts       15 tests (E1 rojo, E2 verde, la IA no puede bajar el riesgo, prompt injection…)
+tests/                    20 tests: motor de reglas (E1 rojo, E2 verde, la IA no puede bajar el riesgo, prompt injection…) y selección de proveedor de IA
 ```
 
 ## Roadmap
