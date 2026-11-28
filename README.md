@@ -2,7 +2,7 @@
 
 **Belo sabe quién es tu familia de verdad.** Un escudo antiestafa para quien recibe remesas, que usa a la familia verificada como prueba justo en el segundo antes de pagar.
 
-▶️ **Demo:** _(link de Vercel)_ · 🎬 **Pitch (3 min):** _(link)_ · Reto **Plata sin Fronteras** (Belo) · Hackathon 30X × Makers 2026
+▶️ **Demo:** https://kinproof-navy.vercel.app · 🎬 **Pitch (3 min):** _(link)_ · Reto **Plata sin Fronteras** (Belo) · Hackathon 30X × Makers 2026
 
 > Kinproof es un concepto de función para Belo. No es un producto oficial de Belo. **Todos los datos son sintéticos.**
 
