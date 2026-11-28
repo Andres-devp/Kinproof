@@ -43,3 +43,7 @@ next-env.d.ts
 !.env.example
 
 .vercel
+
+# instrucciones locales de Next.js para agentes (las regenera next dev)
+AGENTS.md
+CLAUDE.md
