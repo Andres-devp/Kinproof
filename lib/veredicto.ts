@@ -33,7 +33,7 @@ export function explicacionLocal(r: ResultadoReglas, x: Extraccion, ctx: { llama
     }
     return `Todo se ve bien, mi amor. Igual, si alguien te pide plata, pregúntale primero a ${primerNombre(g)}.`;
   }
-  const inicioLlamada = ctx.llamadaActiva ? 'Cuelga primero, mi amor. ' : '';
+  const inicioLlamada = ctx.llamadaActiva ? 'Cuelga primero. ' : '';
   const f = familiarPorId(r.familiarSuplantado);
   if (f) {
     const ultimo = r.pruebas.find((p) => p.icono === '💸');

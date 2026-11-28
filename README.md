@@ -83,7 +83,7 @@ Next.js 16 (App Router, Turbopack) · Vercel AI SDK v7 (`generateText` + `Output
 
 ## Voz (ElevenLabs)
 
-Kinproof le habla a Rosa con una voz en español latino de ElevenLabs ("Diana", configurable con `ELEVENLABS_VOICE_ID`):
+Kinproof le habla a Rosa con una voz en español latino de ElevenLabs ("Lucy", cálida y natural; configurable con `ELEVENLABS_VOICE_ID`):
 
 1. **Frases del guion pregrabadas** en `public/audio/` (`npm run voces`): la demo pública suena con ElevenLabs sin gastar créditos por visita.
 2. **Cualquier otra frase** (p. ej. "Prueba el tuyo") se genera en vivo con `/api/voz`. La API key vive solo en el servidor.

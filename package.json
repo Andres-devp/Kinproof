@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "voces": "tsx scripts/generar-voces.ts"
+    "voces": "tsx scripts/generar-voces.mts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",

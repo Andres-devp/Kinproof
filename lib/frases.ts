@@ -1,6 +1,6 @@
 /**
  * Frases fijas que Kinproof dice en voz alta. Están centralizadas para que la app y el
- * script que las pregraba con ElevenLabs (scripts/generar-voces.ts) usen exactamente el mismo texto.
+ * script que las pregraba con ElevenLabs (scripts/generar-voces.mts) usen exactamente el mismo texto.
  */
 export const FRASES = {
   bloqueado: (monto: number, guardian: string) => `Listo, mi amor. Protegiste ${monto} dólares. ${guardian} confirmó que no era él.`,

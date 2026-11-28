@@ -13,9 +13,10 @@ import { FRASES, textoParaVoz } from '../lib/frases';
 if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 
 const KEY = process.env.ELEVENLABS_API_KEY;
-const VOZ = process.env.ELEVENLABS_VOICE_ID || 'LgkUduUnNELIv0NBU2rV';
-const MODELO = process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2';
-if (!KEY) {
+const VOZ = process.env.ELEVENLABS_VOICE_ID || 'Bh4tkGuEEIADxUACafG5';
+const MODELO = process.env.ELEVENLABS_MODEL_ID || 'eleven_v4';
+const SOLO_LISTAR = process.argv.includes('--listar');
+if (!KEY && !SOLO_LISTAR) {
   console.error('Falta ELEVENLABS_API_KEY (en el entorno o en .env.local).');
   process.exit(1);
 }
@@ -32,6 +33,11 @@ const frases: [string, string][] = [
   ['bloqueado', FRASES.bloqueado(120, guardian)],
   ['intervencion', FRASES.intervencion()],
 ];
+
+if (SOLO_LISTAR) {
+  for (const [nombre, original] of frases) console.log(`${nombre} | ${textoParaVoz(original)}`);
+  process.exit(0);
+}
 
 const dir = join('public', 'audio');
 mkdirSync(dir, { recursive: true });
@@ -62,7 +68,7 @@ writeFileSync(
   join('lib', 'voces-pregrabadas.ts'),
   `/**
  * Frases del guion pregrabadas con ElevenLabs (texto normalizado → archivo en /public/audio).
- * Generado por \`npm run voces\` (scripts/generar-voces.ts). No editar a mano.
+ * Generado por \`npm run voces\` (scripts/generar-voces.mts). No editar a mano.
  * Voz: ${VOZ} · modelo: ${MODELO}
  */
 export const PREGRABADAS: Record<string, string> = ${JSON.stringify(mapa, null, 2)};

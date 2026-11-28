@@ -8,8 +8,8 @@ import { limitar } from '@/lib/rate-limit';
  */
 export const maxDuration = 20;
 
-/** "Diana": español latino, cálida y suave. Se puede cambiar con ELEVENLABS_VOICE_ID. */
-const VOZ_POR_DEFECTO = 'LgkUduUnNELIv0NBU2rV';
+/** "Lucy": español latino, cálida y natural (la misma de las frases pregrabadas). Se cambia con ELEVENLABS_VOICE_ID. */
+const VOZ_POR_DEFECTO = 'Bh4tkGuEEIADxUACafG5';
 const MODELO_POR_DEFECTO = 'eleven_flash_v2_5';
 
 const Body = z.object({ texto: z.string().min(1).max(500) });
