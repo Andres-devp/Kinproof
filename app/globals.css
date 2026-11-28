@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/*
+  Paleta (armada en Coolors y probada en Realtime Colors):
+  https://coolors.co/f2efe9-121212-2340f5-0f8a4b-db8a00-d63a2f
+  Papel cálido + tinta casi negra + UN acento cobalto. Los colores de veredicto son semánticos y planos.
+  Tipografías: Cabinet Grotesk (titulares) y Satoshi (texto), de Fontshare (ITF Free Font License).
+*/
+@theme {
+  --color-papel: #f2efe9;
+  --color-papel-2: #e8e3d9;
+  --color-linea: #d6cfc2;
+  --color-tinta: #121212;
+  --color-tinta-2: #57524a;
+  --color-tinta-3: #8b857b;
+  --color-cobalto: #2340f5;
+  --color-cobalto-claro: #e4e8ff;
+  --color-verde: #0f8a4b;
+  --color-verde-claro: #dcefe3;
+  --color-ambar: #db8a00;
+  --color-ambar-claro: #f8ecd2;
+  --color-rojo: #d63a2f;
+  --color-rojo-oscuro: #a8261d;
+  --color-rojo-claro: #f8e0dc;
+  --color-chat: #e7e1d7;
+  --color-burbuja-mia: #d9f2c6;
+
+  --font-sans: "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cabinet Grotesk", "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --animate-vibrar: vibrar 0.45s ease-in-out 2;
+  --animate-respira: respira 2.4s ease-in-out infinite;
+  --animate-anillo: anillo 1.6s ease-out infinite;
+}
+
+@keyframes vibrar {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  20% { transform: translateX(-4px) rotate(-0.8deg); }
+  40% { transform: translateX(4px) rotate(0.8deg); }
+  60% { transform: translateX(-3px) rotate(-0.4deg); }
+  80% { transform: translateX(3px) rotate(0.4deg); }
+}
+
+@keyframes respira {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.015); }
+}
+
+@keyframes anillo {
+  0% { transform: scale(0.85); opacity: 0.6; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+html { color-scheme: light; }
+
+body {
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-feature-settings: "ss01", "ss02";
+}
+
+/* Textura de papel muy sutil (ruido SVG), en vez de degradados */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body > * { position: relative; z-index: 1; }
+
+/* Fondo de chat con patrón de puntos, como las apps de mensajería */
+.fondo-chat {
+  background-color: var(--color-chat);
+  background-image: radial-gradient(rgb(18 18 18 / 0.06) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+:focus-visible { outline: 2px solid var(--color-cobalto); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "usdtClp": 1043.49,
+  "ves": [
+    { "fuente": "oficial", "promedio": 926.36 },
+    { "fuente": "paralelo", "promedio": 1091.89 }
+  ],
+  "ts": 1795891200000
+}
