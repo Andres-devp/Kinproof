@@ -37,6 +37,12 @@ const BodySchema = z.object({
   llamadaActiva: z.boolean().optional().default(false),
 });
 
+/** Mensaje útil para los logs (los errores de API a veces vienen con message vacío). */
+function detalleError(err: unknown): string {
+  const e = err as { message?: string; statusCode?: number; responseBody?: string };
+  return [e.statusCode, e.message, e.responseBody?.slice(0, 300)].filter(Boolean).join(' · ') || String(err);
+}
+
 type Parte = { type: 'text'; text: string } | { type: 'file'; mediaType: string; data: string };
 
 /** Ordena la respuesta de un modelo sin salida estructurada antes de validarla con Zod. */
@@ -82,6 +88,7 @@ async function extraerConIA(ia: IAConfigurada, texto: string, remitente: string 
     model: ia.modelo,
     messages: [{ role: 'user', content: [{ type: 'text', text: `${PROMPT_EXTRAER}\n\n${FORMATO_JSON}\n\n${mensaje}` }, ...imagen] }],
     temperature: 0,
+    providerOptions: ia.opciones as never,
     maxRetries: 1,
     timeout: 15_000,
   });
@@ -93,6 +100,7 @@ async function explicarConIA(ia: IAConfigurada, datos: object) {
     model: ia.modelo,
     messages: [{ role: 'user', content: `${promptExplicar()}\n\nJSON del veredicto:\n${JSON.stringify(datos)}` }],
     temperature: 0.4,
+    providerOptions: ia.opciones as never,
     maxRetries: 1,
     timeout: 10_000,
   });
@@ -120,7 +128,7 @@ export async function POST(req: Request) {
     if (!ia) throw new Error('sin proveedor de IA configurado');
     x = await extraerConIA(ia, texto, remitente, imagenDataUrl);
   } catch (err) {
-    console.warn('[escudo] extracción con IA no disponible, uso respaldo:', (err as Error).message);
+    console.warn('[escudo] extracción con IA no disponible, uso respaldo:', detalleError(err));
     if (!texto.trim()) {
       return Response.json({ error: 'Ahora mismo no puedo leer capturas. Pega el texto del mensaje y lo reviso igual.' }, { status: 503 });
     }
@@ -146,7 +154,7 @@ export async function POST(req: Request) {
       });
       if (generada && generada.length < 400) explicacion = generada;
     } catch (err) {
-      console.warn('[escudo] explicación con IA falló, uso plantilla:', (err as Error).message);
+      console.warn('[escudo] explicación con IA falló, uso plantilla:', detalleError(err));
     }
   }
 

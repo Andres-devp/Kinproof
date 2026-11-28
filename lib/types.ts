@@ -93,6 +93,6 @@ export interface Veredicto extends ResultadoReglas {
   extraccion: Extraccion;
   fuente: Fuente;
   ms: number;
-  /** Proveedor y modelo que respondió en vivo ("NVIDIA · llama-3.2-90b-vision-instruct"). */
+  /** Proveedor y modelo que respondió en vivo ("NVIDIA · nemotron-3.5-super-vl-120b-a12b"). */
   modelo?: string;
 }

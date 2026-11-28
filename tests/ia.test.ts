@@ -9,7 +9,8 @@ describe('proveedor de IA intercambiable', () => {
   it('detecta NVIDIA por su key y usa un modelo con visión por defecto', () => {
     const ia = iaConfigurada({ NVIDIA_API_KEY: 'nvapi-test' })!;
     expect(ia.proveedor).toBe('nvidia');
-    expect(ia.modeloId).toContain('vision');
+    expect(ia.modeloId).toContain('-vl-');
+    expect(ia.opciones).toBeDefined();
     expect(ia.salidaEstructurada).toBe(false);
   });
 

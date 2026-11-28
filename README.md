@@ -88,7 +88,7 @@ Kinproof no depende de un modelo: la IA solo **extrae** hechos y **explica** el 
 | Variable | Ejemplo |
 |---|---|
 | `AI_PROVIDER` | `nvidia` · `anthropic` · `openai` · `groq` · `openrouter` · `google` (vacío = el primero con key) |
-| `AI_MODEL` | `meta/llama-3.2-90b-vision-instruct` (NVIDIA, con visión para capturas) |
+| `AI_MODEL` | `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA, con visión para capturas) |
 | key | `NVIDIA_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, … |
 
 Con Anthropic/OpenAI se usa salida estructurada nativa; con NVIDIA NIM y el resto, el contrato JSON va en el prompt y se valida con Zod. Si la respuesta no es válida, cae al modo respaldo: nunca se rompe la demo y la IA nunca puede bajar el riesgo.

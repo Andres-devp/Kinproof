@@ -23,16 +23,19 @@ interface Definicion {
   baseURL?: string;
   /** Si acepta json_schema nativo. Si no, pedimos JSON en el prompt y lo validamos con Zod. */
   salidaEstructurada: boolean;
+  /** Opciones extra del proveedor (p. ej. apagar el razonamiento de Nemotron para responder rápido). */
+  opciones?: Record<string, Record<string, unknown>>;
 }
 
 export const PROVEEDORES: Record<ProveedorId, Definicion> = {
   nvidia: {
     nombre: 'NVIDIA',
     envKey: 'NVIDIA_API_KEY',
-    // Con visión, para poder leer capturas de WhatsApp.
-    modeloPorDefecto: 'meta/llama-3.2-90b-vision-instruct',
+    // Visión + lenguaje, para poder leer capturas de WhatsApp. Sin razonamiento: ~1,5 s por respuesta.
+    modeloPorDefecto: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     baseURL: 'https://integrate.api.nvidia.com/v1',
     salidaEstructurada: false,
+    opciones: { nvidia: { chat_template_kwargs: { enable_thinking: false } } },
   },
   anthropic: { nombre: 'Anthropic', envKey: 'ANTHROPIC_API_KEY', modeloPorDefecto: 'claude-haiku-5-5', salidaEstructurada: true },
   openai: { nombre: 'OpenAI', envKey: 'OPENAI_API_KEY', modeloPorDefecto: 'gpt-4o-mini', baseURL: 'https://api.openai.com/v1', salidaEstructurada: true },
@@ -53,10 +56,11 @@ export interface IAConfigurada {
   proveedor: ProveedorId;
   nombreProveedor: string;
   modeloId: string;
-  /** Etiqueta corta para la UI: "meta/llama-3.2-90b-vision-instruct" → "llama-3.2-90b-vision-instruct". */
+  /** Etiqueta corta para la UI: "nvidia/nemotron-3.5-super-vl-120b-a12b" → "nemotron-3.5-super-vl-120b-a12b". */
   etiqueta: string;
   modelo: LanguageModel;
   salidaEstructurada: boolean;
+  opciones?: Record<string, Record<string, unknown>>;
 }
 
 /** Devuelve la IA configurada, o null si no hay ninguna key (la demo sigue en modo respaldo). */
@@ -81,6 +85,8 @@ export function iaConfigurada(env: Record<string, string | undefined> = process.
     etiqueta: modeloId.split('/').pop()!,
     modelo,
     salidaEstructurada: def.salidaEstructurada,
+    // El razonamiento solo se apaga en los modelos Nemotron (otros modelos de NVIDIA no conocen ese parámetro).
+    opciones: id === 'nvidia' && !modeloId.includes('nemotron') ? undefined : def.opciones,
   };
 }
 
