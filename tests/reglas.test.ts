@@ -116,7 +116,7 @@ describe('veredictos cacheados', () => {
   it('E1 trae título y explicación para la voz', () => {
     const v = veredictoCacheado('E1');
     expect(v.titulo).toBe('Ese no es Carlos');
-    expect(v.explicacion.startsWith('Mi amor, ese no es Carlos.')).toBe(true);
+    expect(v.explicacion.startsWith('Rosa, ese no es Carlos.')).toBe(true);
     expect(v.acciones).toContain('pagar_igual');
   });
   it('E2 dice "Es Carlos de verdad"', () => {

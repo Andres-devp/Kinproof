@@ -31,17 +31,17 @@ export function explicacionLocal(r: ResultadoReglas, x: Extraccion, ctx: { llama
       const extra = x.pide_dinero && r.cuentaConocida ? ' Y esa cuenta es de tus pagos de siempre.' : ' Te escribe desde su número de siempre.';
       return `Es ${primerNombre(f)} de verdad, puedes estar tranquila.${extra}`;
     }
-    return `Todo se ve bien, mi amor. Igual, si alguien te pide plata, pregúntale primero a ${primerNombre(g)}.`;
+    return `Todo se ve bien, Rosa. Igual, si alguien te pide plata, pregúntale primero a ${primerNombre(g)}.`;
   }
   const inicioLlamada = ctx.llamadaActiva ? 'Cuelga primero. ' : '';
   const f = familiarPorId(r.familiarSuplantado);
   if (f) {
     const ultimo = r.pruebas.find((p) => p.icono === '💸');
     const envio = ultimo ? ` y ${ultimo.texto.charAt(0).toLowerCase()}${ultimo.texto.slice(1).replace(/\.$/, '')}` : '';
-    return `${inicioLlamada}Mi amor, ese no es ${primerNombre(f)}. ${primerNombre(f)} te escribe siempre desde su número de ${PAIS[f.pais] ?? 'siempre'}${envio}. No pagues: pregúntale algo que solo él sabe.`;
+    return `${inicioLlamada}Rosa, ese no es ${primerNombre(f)}. ${primerNombre(f)} te escribe siempre desde su número de ${PAIS[f.pais] ?? 'siempre'}${envio}. No pagues: pregúntale algo que solo él sabe.`;
   }
   const fuerte = r.pruebas[0]?.texto ?? 'Este mensaje tiene señales de estafa.';
-  return `${inicioLlamada}Mi amor, cuidado con este mensaje. ${fuerte} No pagues todavía: llama a ${primerNombre(g)} a su número de siempre.`;
+  return `${inicioLlamada}Rosa, cuidado con este mensaje. ${fuerte} No pagues todavía: llama a ${primerNombre(g)} a su número de siempre.`;
 }
 
 export function construirVeredicto(

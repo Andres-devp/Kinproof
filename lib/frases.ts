@@ -3,8 +3,8 @@
  * script que las pregraba con ElevenLabs (scripts/generar-voces.mts) usen exactamente el mismo texto.
  */
 export const FRASES = {
-  bloqueado: (monto: number, guardian: string) => `Listo, mi amor. Protegiste ${monto} dólares. ${guardian} confirmó que no era él.`,
-  claveFallo: (nombre: string) => `No supo la respuesta, mi amor. ${nombre} sí la sabe. No le mandes nada.`,
+  bloqueado: (monto: number, guardian: string) => `Listo, Rosa. Protegiste ${monto} dólares. ${guardian} confirmó que no era él.`,
+  claveFallo: (nombre: string) => `No supo la respuesta, Rosa. ${nombre} sí la sabe. No le mandes nada.`,
   claveAcierto: (nombre: string) => `Respondió bien. Es ${nombre}.`,
   pausa: (guardian: string) => `Tú elegiste que los pagos a cuentas nuevas esperen a ${guardian}. Ya le avisamos.`,
   intervencion: () => 'Rosa, estás en una llamada. Los estafadores piden plata mientras hablan. Cuelga primero.',
