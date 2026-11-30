@@ -37,6 +37,11 @@ export interface ContextoEvaluacion {
   textoOriginal?: string;
   /** Ahora (inyectable para tests). */
   ahora?: number;
+  /**
+   * Señal de la billetera: la cuenta de este familiar se abrió en un dispositivo nuevo hace poco
+   * (posible celular robado). Belo la conoce por su sistema de sesiones; el mensaje no la trae.
+   */
+  dispositivoNuevoDe?: string;
 }
 
 export function quienDiceSer(dice: string | null, g: GrafoFamiliar): Familiar | undefined {
@@ -76,10 +81,21 @@ export function evaluar(x: Extraccion, g: GrafoFamiliar, ctx: ContextoEvaluacion
   const nombre = (f: Familiar) => f.nombre.split(' ')[0];
 
   // 1) El número es de la familia verificada.
+  const dispositivoNuevo = Boolean(dueno && ctx.dispositivoNuevoDe === dueno.id);
   if (dueno && (!suplantadoCandidato || suplantadoCandidato.id === dueno.id)) {
     const t = dueno.telefonos[0];
     pruebas.push({ icono: '✅', texto: `Escribe desde el número verificado de ${nombre(dueno)} (el mismo desde ${t.verificadoDesde.slice(0, 4)}).`, peso: 6 });
-    pruebas.push({ icono: '📱', texto: `El teléfono de ${nombre(dueno)} está activo ahora en ${dueno.dispositivoVerificado.ciudad}.`, peso: 4 });
+    if (dispositivoNuevo) {
+      // Número real, pero el celular puede estar en otras manos (robo).
+      puntos += 2;
+      pruebas.push({
+        icono: '📱',
+        texto: `La cuenta de ${nombre(dueno)} se abrió hace 20 minutos en un celular nuevo, lejos de ${dueno.dispositivoVerificado.ciudad}.`,
+        peso: 10,
+      });
+    } else {
+      pruebas.push({ icono: '📱', texto: `El teléfono de ${nombre(dueno)} está activo ahora en ${dueno.dispositivoVerificado.ciudad}.`, peso: 4 });
+    }
     if (!x.pide_dinero) pruebas.push({ icono: '✅', texto: 'No te está pidiendo plata.', peso: 3 });
   }
 

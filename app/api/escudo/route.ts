@@ -35,6 +35,8 @@ const BodySchema = z.object({
     .nullable()
     .optional(),
   llamadaActiva: z.boolean().optional().default(false),
+  /** Señal de la billetera (demo E5): la cuenta de este familiar se abrió en un celular nuevo. */
+  dispositivoNuevoDe: z.enum(['carlos', 'ana', 'luis']).optional(),
 });
 
 /** Mensaje útil para los logs (los errores de API a veces vienen con message vacío). */
@@ -115,7 +117,7 @@ export async function POST(req: Request) {
 
   const parsed = BodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return Response.json({ error: 'Mensaje inválido' }, { status: 400 });
-  const { texto, remitente, imagenDataUrl, llamadaActiva } = parsed.data;
+  const { texto, remitente, imagenDataUrl, llamadaActiva, dispositivoNuevoDe } = parsed.data;
   if (!texto.trim() && !imagenDataUrl) return Response.json({ error: 'Pega un mensaje o sube una captura' }, { status: 400 });
 
   const t0 = Date.now();
@@ -138,10 +140,10 @@ export async function POST(req: Request) {
   if (remitente && !x.remitente_numero) x.remitente_numero = remitente;
 
   // 2) DECIDIR: reglas determinísticas contra el grafo familiar. max(reglas, IA).
-  const r = evaluar(x, GRAFO, { llamadaActiva, textoOriginal: texto });
+  const r = evaluar(x, GRAFO, { llamadaActiva, textoOriginal: texto, dispositivoNuevoDe });
 
   // 3) EXPLICAR: la IA redacta para Rosa SOLO con los hechos que decidieron las reglas.
-  let explicacion = explicacionLocal(r, x, { llamadaActiva });
+  let explicacion = explicacionLocal(r, x, { llamadaActiva, dispositivoNuevo: Boolean(dispositivoNuevoDe) });
   if (fuente === 'vivo' && ia) {
     try {
       const nombre = (id?: string) => familiarPorId(id)?.nombre.split(' ')[0] ?? null;

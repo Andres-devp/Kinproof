@@ -3,7 +3,7 @@ import { evaluar } from './reglas';
 import type { Extraccion, Veredicto } from './types';
 import { construirVeredicto, explicacionLocal } from './veredicto';
 
-export type EscenarioId = 'E1' | 'E2' | 'E3';
+export type EscenarioId = 'E1' | 'E2' | 'E3' | 'E5';
 
 export interface Escenario {
   id: EscenarioId;
@@ -19,6 +19,8 @@ export interface Escenario {
   respuestaClave: string;
   /** Banco del pago móvil, para el formulario de Belo. */
   banco?: string;
+  /** Señal de la billetera para este escenario (E5: la cuenta del familiar se abrió en un celular nuevo). */
+  dispositivoNuevoDe?: string;
 }
 
 export const ESCENARIOS: Record<EscenarioId, Escenario> = {
@@ -91,11 +93,36 @@ export const ESCENARIOS: Record<EscenarioId, Escenario> = {
     respuestaClave: 'Canela, mami 😂',
     banco: 'Pago móvil · cuenta de siempre',
   },
+  E5: {
+    id: 'E5',
+    etiqueta: 'Celular robado de Carlos',
+    remitente: '+56 9 8123 4567',
+    nombreChat: 'Carlos 🇨🇱',
+    hora: '11:20',
+    texto:
+      'Mami, ¿me puedes hacer un pago móvil de 150 dólares a esta cuenta? Es lo del arriendo de un amigo, después te explico 🙏 0412-555-0777, Banesco, C.I. V-25.555.077',
+    extraccion: {
+      remitente_numero: '+56 9 8123 4567',
+      remitente_dice_ser: null,
+      dice_cambio_de_numero: false,
+      pide_dinero: true,
+      monto: { valor: 150, moneda: 'USD' },
+      cuenta_destino: '0412-555-0777',
+      urgencia: false,
+      pide_secreto: false,
+      pide_codigo_o_clave: false,
+      otras_senales: ['Pide pagar a un tercero que la familia no conoce'],
+      riesgo_ia: 'ambar',
+    },
+    respuestaClave: 'jajaja mami qué pregunta 😅 ¿me haces el pago porfa?',
+    banco: 'Banesco',
+    dispositivoNuevoDe: 'carlos',
+  },
 };
 
 /** Veredicto cacheado: mismas reglas y misma explicación que el camino en vivo, pero instantáneo. */
 export function veredictoCacheado(id: EscenarioId, ctx: { llamadaActiva?: boolean } = {}): Veredicto {
   const e = ESCENARIOS[id];
-  const r = evaluar(e.extraccion, GRAFO, { llamadaActiva: ctx.llamadaActiva, textoOriginal: e.texto });
-  return construirVeredicto(r, e.extraccion, explicacionLocal(r, e.extraccion, ctx), 'cache', 0);
+  const r = evaluar(e.extraccion, GRAFO, { llamadaActiva: ctx.llamadaActiva, textoOriginal: e.texto, dispositivoNuevoDe: e.dispositivoNuevoDe });
+  return construirVeredicto(r, e.extraccion, explicacionLocal(r, e.extraccion, { ...ctx, dispositivoNuevo: Boolean(e.dispositivoNuevoDe) }), 'cache', 0);
 }

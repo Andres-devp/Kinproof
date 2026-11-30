@@ -6,6 +6,7 @@ import { ESCENARIOS, type EscenarioId, veredictoCacheado } from './escenarios';
 import { GRAFO, familiarPorId, guardian, primerNombre } from './familia';
 import { esCuentaConocida, plano } from './reglas';
 import type { Prueba, Veredicto } from './types';
+import { type Contacto, aQuienLlamar } from './veredicto';
 
 export type PantallaRosa = 'inicio' | 'enviar' | 'revision' | 'analizando' | 'veredicto' | 'clave' | 'pausa' | 'bloqueado' | 'pagado' | 'probar';
 
@@ -24,7 +25,26 @@ export interface PagoBorrador {
 
 export interface Cierre {
   montoUSD: number;
-  por: 'carlos' | 'rosa';
+  /** Quién frenó el pago: Rosa misma, o alguien de la familia (desde la app o por teléfono). */
+  por: 'rosa' | 'familia';
+  quien?: string;
+  via?: 'app' | 'llamada';
+}
+
+/** Llamada real entre la familia (no la del estafador): Rosa llama a un número de confianza, o Carlos llama a Rosa. */
+export interface LlamadaFamiliar {
+  id: string;
+  de: 'rosa' | 'carlos';
+  /** La otra persona, vista desde Rosa. */
+  contacto: Contacto;
+  estado: 'sonando' | 'conectada';
+  /** Lo que dice la otra persona (se muestra como subtítulo). */
+  frase: string;
+  /** Al colgar, la llamada confirma que era una estafa y frena el pago. */
+  confirmaEstafa: boolean;
+  /** Advertencia de Kinproof durante la llamada. */
+  aviso?: string;
+  inicio: number;
 }
 
 export interface MensajeChat {
@@ -47,6 +67,8 @@ export interface Pausa {
 
 export interface Alerta {
   id: string;
+  /** E5: alguien intentó aprobar con Face ID y no era Carlos. */
+  faceIdFallido?: boolean;
   tipo: 'suplantacion' | 'pausa' | 'clave' | 'info' | 'bloqueo';
   titulo: string;
   texto: string;
@@ -67,6 +89,9 @@ type EstadoClave = { estado: 'idle' | 'esperando' | 'fallo' | 'acierto'; pregunt
 
 interface DemoState {
   appRosa: AppRosa;
+  llamadaFamiliar: LlamadaFamiliar | null;
+  /** Qué hacer si Rosa decide seguir después de la intervención "Cuelga primero". */
+  trasIntervencion: 'confirmar' | 'pagarIgual' | 'sinMensaje' | null;
   pago: PagoBorrador | null;
   cierre: Cierre | null;
   /** Último pago que pasó sin frenos por ir a una cuenta de siempre. */
@@ -105,7 +130,10 @@ interface DemoState {
   preguntarClave: () => void;
   pagar: () => void;
   pagarIgual: () => void;
-  llamarVerificado: () => void;
+  /** Rosa llama a un número de confianza (por defecto, el que corresponde según el veredicto). */
+  llamarVerificado: (contacto?: Contacto) => void;
+  contestarFamiliar: () => void;
+  colgarFamiliar: () => void;
   saltarEspera: () => void;
   segundaConfirmacion: (pagar: boolean) => void;
   carlosResponde: (decision: 'no_soy_yo' | 'si_soy_yo') => void;
@@ -133,6 +161,12 @@ const FEED_INICIAL = (): ItemFeed[] => [
 
 const INICIAL = () => ({
   appRosa: 'mensajes' as AppRosa,
+  llamadaFamiliar: null as LlamadaFamiliar | null,
+  trasIntervencion: null as DemoState['trasIntervencion'],
+  intervencion: false,
+  intervencionVista: false,
+  llamada: 'ninguna' as 'ninguna' | 'entrante' | 'activa',
+  llamadaInicio: null as number | null,
   pago: null as PagoBorrador | null,
   cierre: null as Cierre | null,
   pagoLibre: false,
@@ -140,10 +174,6 @@ const INICIAL = () => ({
   pantallaRosa: 'inicio' as PantallaRosa,
   veredicto: null as Veredicto | null,
   error: null as string | null,
-  llamada: 'ninguna' as const,
-  llamadaInicio: null as number | null,
-  intervencion: false,
-  intervencionVista: false,
   clave: { estado: 'idle', pregunta: GRAFO.recuerdos[0].pregunta } as EstadoClave,
   pausa: null as Pausa | null,
   alertasCarlos: [] as Alerta[],
@@ -174,6 +204,24 @@ async function llamarEscudo(body: object, ms = 12_000): Promise<Veredicto> {
   if (!res.ok) throw new Error(json.error ?? 'No pude revisar el mensaje');
   return json as Veredicto;
 }
+
+/** ¿Hay algo sospechoso en juego? (veredicto no verde, pausa activa o un pago a cuenta nueva). */
+function hayRiesgo(s: Pick<DemoState, 'veredicto' | 'pausa' | 'pago' | 'mensaje'>): boolean {
+  if (s.veredicto && s.veredicto.riesgo !== 'verde') return true;
+  if (s.pausa && (s.pausa.estado === 'esperando' || s.pausa.estado === 'segunda_confirmacion')) return true;
+  if (s.pago && !s.pago.cuentaConocida) return true;
+  return false;
+}
+
+/** A quién debe llamar Rosa ahora mismo: según el veredicto o, si no hay, según el escenario. */
+export function contactoParaLlamar(s: Pick<DemoState, 'veredicto' | 'mensaje'>): Contacto {
+  if (s.veredicto) return aQuienLlamar(s.veredicto);
+  const e = s.mensaje?.escenario ? ESCENARIOS[s.mensaje.escenario] : undefined;
+  if (e?.dispositivoNuevoDe) return aQuienLlamar({ riesgo: 'ambar', familiarVerificado: e.dispositivoNuevoDe, extraccion: e.extraccion });
+  return aQuienLlamar(null);
+}
+
+export const etiquetaLlamar = (c: Contacto) => (c.tipo === 'banco' ? 'Llamar a tu banco (número oficial)' : `Llamar a ${c.nombre} a su número`);
 
 export const useDemo = create<DemoState>((set, get) => {
   /** Efectos comunes cuando llega un veredicto: alertar al guardián si alguien lo suplanta. */
@@ -206,6 +254,39 @@ export const useDemo = create<DemoState>((set, get) => {
     const v = get().veredicto;
     if (!v) return;
     set({ veredicto: { ...v, pruebas: [p, ...v.pruebas.filter((x) => x.texto !== p.texto)].slice(0, 4) } });
+  };
+
+  /** Un familiar confirmó (desde la app o por teléfono) que no era él: se frena el pago y Rosa lo ve, esté donde esté. */
+  const frenarPorFamilia = (quien: string, via: 'app' | 'llamada') => {
+    const s = get();
+    const p = s.pausa && (s.pausa.estado === 'esperando' || s.pausa.estado === 'segunda_confirmacion') ? s.pausa : null;
+    const monto = p?.montoUSD ?? s.pago?.montoUSD ?? 0;
+    const esCarlos = quien === primerNombre(guardian());
+    set({
+      pausa: p ? { ...p, estado: 'bloqueado' } : s.pausa,
+      pago: null,
+      appRosa: 'belo',
+      pantallaRosa: 'bloqueado',
+      cierre: { montoUSD: monto, por: 'familia', quien, via },
+      protegidoUSD: s.protegidoUSD + monto,
+      llamada: 'ninguna',
+      intervencion: false,
+      alertasCarlos: s.alertasCarlos.map((a) => (a.tipo === 'pausa' || a.tipo === 'suplantacion' ? { ...a, resuelta: true } : a)),
+      sinLeerRosa: s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0,
+      feedCarlos: [
+        {
+          id: id(),
+          icono: '🛡️',
+          texto: monto ? (esCarlos ? `Bloqueaste un pago de US$${monto}` : `${quien} frenó un pago de US$${monto}`) : esCarlos ? 'Le avisaste a mamá que no eres tú' : `${quien} le avisó a mamá`,
+          detalle: 'Mamá está protegida',
+          ts: Date.now(),
+          tono: 'verde',
+        },
+        ...s.feedCarlos,
+      ],
+    });
+    if (monto) toast.success(`🛡️ Rosa acaba de proteger US$${monto}`, { description: 'Casi 2 meses de remesa.' });
+    else toast(`Mamá ya sabe que no era ${esCarlos ? 'Carlos' : 'él'}`);
   };
 
   /** Pausa de cuidado: el pago queda retenido y el guardián recibe la alerta. */
@@ -245,6 +326,9 @@ export const useDemo = create<DemoState>((set, get) => {
         pago: null,
         cierre: null,
         pagoLibre: false,
+        llamadaFamiliar: null,
+        trasIntervencion: null,
+        alertasCarlos: [], // cada escenario empieza limpio: no se mezclan alertas de otro caso
         pantallaRosa: 'inicio',
         veredicto: null,
         error: null,
@@ -284,13 +368,22 @@ export const useDemo = create<DemoState>((set, get) => {
         set({ pantallaRosa: 'pagado', pagoLibre: true, saldoRosaUSD: Math.max(0, saldoRosaUSD - pago.montoUSD) });
         return;
       }
+      // Pagar a una cuenta nueva mientras habla por teléfono: "Cuelga primero".
+      if (get().llamada === 'activa' && !get().intervencionVista) {
+        set({ intervencion: true, trasIntervencion: 'confirmar' });
+        return;
+      }
       // Cuenta nueva y monto alto: Kinproof frena el pago antes de que salga la plata.
       set({ pantallaRosa: 'revision' });
     },
 
     pagoSinMensaje: () => {
-      const { pago } = get();
+      const { pago, llamada, intervencionVista } = get();
       if (!pago) return;
+      if (llamada === 'activa' && !intervencionVista) {
+        set({ intervencion: true, trasIntervencion: 'sinMensaje' });
+        return;
+      }
       iniciarPausa(pago.montoUSD, pago.cuenta);
     },
 
@@ -329,7 +422,8 @@ export const useDemo = create<DemoState>((set, get) => {
         return;
       }
       try {
-        const v = await llamarEscudo({ texto: mensaje.texto, remitente: mensaje.remitente, imagenDataUrl: mensaje.imagenDataUrl, llamadaActiva });
+        const dispositivoNuevoDe = mensaje.escenario ? ESCENARIOS[mensaje.escenario].dispositivoNuevoDe : undefined;
+        const v = await llamarEscudo({ texto: mensaje.texto, remitente: mensaje.remitente, imagenDataUrl: mensaje.imagenDataUrl, llamadaActiva, dispositivoNuevoDe });
         aplicarVeredicto(v);
       } catch (err) {
         if (mensaje.escenario) {
@@ -395,7 +489,7 @@ export const useDemo = create<DemoState>((set, get) => {
       const { veredicto, pago, llamada, intervencionVista } = get();
       if (!veredicto && !pago) return;
       if (llamada === 'activa' && !intervencionVista) {
-        set({ intervencion: true });
+        set({ intervencion: true, trasIntervencion: 'pagarIgual' });
         return;
       }
       if (veredicto && !veredicto.requierePausa && !pago) {
@@ -407,11 +501,62 @@ export const useDemo = create<DemoState>((set, get) => {
       iniciarPausa(monto, cuenta);
     },
 
-    llamarVerificado: () => {
-      const g = guardian();
-      toast(`📞 Llamando a ${primerNombre(g)} a su número verificado`, { description: g.telefonos[0].numero });
+    llamarVerificado: (contactoDado) => {
       const s = get();
-      set({ feedCarlos: [{ id: id(), icono: '📞', texto: 'Mamá te llamó a tu número verificado', ts: Date.now(), tono: 'neutro' }, ...s.feedCarlos] });
+      if (s.llamada !== 'ninguna') get().colgar(); // primero se corta la llamada del estafador
+      const contacto = contactoDado ?? contactoParaLlamar(s);
+      const enRiesgo = hayRiesgo(s);
+      const e5 = s.mensaje?.escenario === 'E5';
+      let frase: string;
+      let confirmaEstafa = false;
+      if (contacto.tipo === 'banco') {
+        frase = 'Le habla su banco. Nosotros nunca le pedimos códigos ni claves por mensaje ni por llamada. No comparta nada.';
+        confirmaEstafa = enRiesgo;
+      } else if (contacto.id === guardian().id) {
+        frase = enRiesgo
+          ? 'Mamá, no soy yo. Mi número es el de siempre. No le mandes nada a nadie.'
+          : 'Hola, mamá. Todo bien por acá. ¿Necesitas algo?';
+        confirmaEstafa = enRiesgo;
+      } else if (e5) {
+        frase = '¡Mami, no mandes nada! A Carlos le robaron el celular esta mañana, me acaba de escribir desde el computador.';
+        confirmaEstafa = true;
+      } else {
+        frase = enRiesgo ? 'Mami, yo no sé nada de eso. No mandes nada hasta hablar con Carlos.' : 'Hola, mami. ¿Todo bien?';
+        confirmaEstafa = enRiesgo;
+      }
+      const llamada: LlamadaFamiliar = { id: id(), de: 'rosa', contacto, estado: 'sonando', frase, confirmaEstafa, inicio: Date.now() };
+      set({ llamadaFamiliar: llamada, intervencion: false });
+      if (contacto.id === guardian().id) {
+        // Carlos tiene teléfono en la demo: le suena y contesta él.
+        set({
+          vibrarCarlos: Date.now(),
+          sinLeerCarlos: s.tabMovil === 'rosa' ? s.sinLeerCarlos + 1 : 0,
+          feedCarlos: [{ id: id(), icono: '📞', texto: 'Mamá te llamó a tu número verificado', ts: Date.now(), tono: 'neutro' }, ...s.feedCarlos],
+        });
+      } else {
+        // Ana y el banco no tienen teléfono en la demo: contestan solos.
+        setTimeout(() => {
+          const l = get().llamadaFamiliar;
+          if (l?.id === llamada.id && l.estado === 'sonando') set({ llamadaFamiliar: { ...l, estado: 'conectada', inicio: Date.now() } });
+        }, 1600);
+      }
+    },
+
+    contestarFamiliar: () => {
+      const l = get().llamadaFamiliar;
+      if (l?.estado === 'sonando') set({ llamadaFamiliar: { ...l, estado: 'conectada', inicio: Date.now() } });
+    },
+
+    colgarFamiliar: () => {
+      const l = get().llamadaFamiliar;
+      set({ llamadaFamiliar: null });
+      if (!l || l.estado !== 'conectada' || !l.confirmaEstafa) return;
+      if (l.contacto.tipo === 'banco') {
+        sumarPrueba({ icono: '📞', texto: 'Llamaste a tu banco a su número oficial: nunca piden códigos por mensaje.', peso: 13 });
+        set({ appRosa: 'belo', pantallaRosa: get().veredicto ? 'veredicto' : get().pantallaRosa });
+        return;
+      }
+      frenarPorFamilia(l.contacto.nombre, 'llamada');
     },
 
     saltarEspera: () => {
@@ -434,30 +579,20 @@ export const useDemo = create<DemoState>((set, get) => {
       const s = get();
       const p = s.pausa && (s.pausa.estado === 'esperando' || s.pausa.estado === 'segunda_confirmacion') ? s.pausa : null;
       const alertas = s.alertasCarlos.map((a) => (a.tipo === 'pausa' || a.tipo === 'suplantacion' ? { ...a, resuelta: true } : a));
-      const sinLeerRosa = s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0;
-      // Plata en juego: la pausa activa o el pago que Rosa está armando en Belo.
       const monto = p?.montoUSD ?? s.pago?.montoUSD ?? 0;
 
       if (decision === 'no_soy_yo') {
-        // Siempre se refleja en el teléfono de Rosa, esté en la pantalla que esté.
+        frenarPorFamilia(primerNombre(guardian()), 'app');
+        return;
+      }
+
+      // E5: el celular de Carlos lo tiene un ladrón. Aprobar pide Face ID, y la cara no coincide.
+      if (s.mensaje?.escenario === 'E5' && monto) {
         set({
-          pausa: p ? { ...p, estado: 'bloqueado' } : s.pausa,
-          pago: null,
-          appRosa: 'belo',
-          pantallaRosa: 'bloqueado',
-          cierre: { montoUSD: monto, por: 'carlos' },
-          protegidoUSD: s.protegidoUSD + monto,
-          alertasCarlos: alertas,
-          sinLeerRosa,
-          feedCarlos: [
-            monto
-              ? { id: id(), icono: '🛡️', texto: `Bloqueaste un pago de US$${monto}`, detalle: 'Mamá está protegida', ts: Date.now(), tono: 'verde' as const }
-              : { id: id(), icono: '🛡️', texto: 'Le avisaste a mamá que no eres tú', detalle: 'Mamá está protegida', ts: Date.now(), tono: 'verde' as const },
-            ...s.feedCarlos,
-          ],
+          alertasCarlos: s.alertasCarlos.map((a) => (a.tipo === 'pausa' && !a.resuelta ? { ...a, faceIdFallido: true } : a)),
+          feedCarlos: [{ id: id(), icono: '🛡️', texto: 'Face ID no reconoció a Carlos', detalle: 'El pago de mamá sigue en pausa', ts: Date.now(), tono: 'rojo' }, ...s.feedCarlos],
         });
-        if (monto) toast.success(`🛡️ Rosa acaba de proteger US$${monto}`, { description: 'Casi 2 meses de remesa.' });
-        else toast('Le avisamos a mamá: no eres tú');
+        toast.error('Face ID no reconoció a Carlos', { description: 'El pago sigue en pausa. Tener el celular no basta para aprobarlo.' });
         return;
       }
 
@@ -468,7 +603,7 @@ export const useDemo = create<DemoState>((set, get) => {
           pantallaRosa: 'pagado',
           saldoRosaUSD: Math.max(0, s.saldoRosaUSD - monto),
           alertasCarlos: alertas,
-          sinLeerRosa,
+          sinLeerRosa: s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0,
         });
         toast('Confirmaste el pago de mamá');
       } else {
@@ -477,7 +612,27 @@ export const useDemo = create<DemoState>((set, get) => {
     },
 
     carlosLlamaAMama: () => {
-      toast('📞 Llamando a mamá…', { description: GRAFO.titular.telefonos[0].numero });
+      const s = get();
+      if (s.llamadaFamiliar) return;
+      const g = guardian();
+      const pendiente = s.alertasCarlos.some((a) => !a.resuelta) || hayRiesgo(s);
+      const e5 = s.mensaje?.escenario === 'E5';
+      const llamada: LlamadaFamiliar = {
+        id: id(),
+        de: 'carlos',
+        contacto: { nombre: primerNombre(g), numero: g.telefonos[0].numero, tipo: 'familia', id: g.id },
+        estado: 'sonando',
+        // E5: quien llama desde el celular de Carlos es el ladrón.
+        frase: e5
+          ? 'Mami… sí soy yo… hazme el pago rápido porfa, que no te escucho bien…'
+          : pendiente
+            ? 'Mamá, soy yo, Carlos, desde mi número de siempre. Ese mensaje no es mío: no le mandes nada a nadie.'
+            : 'Hola, mamá. Te llamaba para saludarte. ¿Te llegó lo del mercado?',
+        confirmaEstafa: !e5 && pendiente,
+        aviso: e5 ? 'La cuenta de Carlos se abrió hace 20 min en un celular nuevo. Si dudas, cuelga y llama a Ana.' : undefined,
+        inicio: Date.now(),
+      };
+      set({ llamadaFamiliar: llamada, sinLeerRosa: s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0 });
     },
 
     enviarAMama: (montoUSD) => {
@@ -504,11 +659,14 @@ export const useDemo = create<DemoState>((set, get) => {
       }, 1200);
     },
 
-    colgar: () => set({ llamada: 'ninguna', llamadaInicio: null, intervencion: false, intervencionVista: false }),
+    colgar: () => set({ llamada: 'ninguna', llamadaInicio: null, intervencion: false, intervencionVista: false, trasIntervencion: null }),
 
     cerrarIntervencion: () => {
-      set({ intervencion: false, intervencionVista: true });
-      get().pagarIgual();
+      const accion = get().trasIntervencion;
+      set({ intervencion: false, intervencionVista: true, trasIntervencion: null });
+      if (accion === 'confirmar') get().confirmarEnvio();
+      else if (accion === 'sinMensaje') get().pagoSinMensaje();
+      else get().pagarIgual();
     },
 
     volverInicio: () => set({ pantallaRosa: 'inicio', pago: null, cierre: null, veredicto: null, clave: { estado: 'idle', pregunta: GRAFO.recuerdos[0].pregunta }, error: null }),
@@ -520,3 +678,10 @@ export const useDemo = create<DemoState>((set, get) => {
     reiniciar: () => set({ ...INICIAL(), tabMovil: get().tabMovil }),
   };
 });
+
+/** Hook: a quién llamar ahora. Lee el estado por partes para no crear un objeto nuevo dentro del selector (evita renders infinitos). */
+export function useContactoParaLlamar(): Contacto {
+  const veredicto = useDemo((s) => s.veredicto);
+  const mensaje = useDemo((s) => s.mensaje);
+  return contactoParaLlamar({ veredicto, mensaje });
+}

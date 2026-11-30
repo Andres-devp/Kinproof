@@ -226,13 +226,16 @@ export function Bloqueado() {
   const cierre = useDemo((s) => s.cierre);
   const volver = useDemo((s) => s.volverInicio);
   const monto = cierre?.montoUSD ?? 0;
-  const porCarlos = cierre?.por === 'carlos';
+  const porFamilia = cierre?.por === 'familia';
+  const quien = cierre?.quien ?? primerNombre(guardian());
+  const porLlamada = cierre?.via === 'llamada';
   const g = primerNombre(guardian());
   useEffect(() => {
-    if (monto && porCarlos) hablar(FRASES.bloqueado(monto, g));
+    if (monto && porFamilia) hablar(FRASES.bloqueado(monto, quien));
     else if (monto) hablar(FRASES.cancelado(monto));
-    else hablar(FRASES.avisoGuardian(g));
-  }, [monto, porCarlos, g]);
+    else hablar(FRASES.avisoGuardian(quien));
+  }, [monto, porFamilia, quien]);
+  const como = porLlamada ? `${quien} te lo confirmó por teléfono, a su número de confianza` : `${quien} confirmó desde su teléfono`;
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col justify-center bg-verde px-6 py-8 text-white">
@@ -244,19 +247,19 @@ export function Bloqueado() {
         >
           <ShieldCheck className="size-9" strokeWidth={2.2} aria-hidden />
         </motion.span>
-        <Rotulo className="mt-6 text-white/70">{monto ? 'Pago bloqueado' : `${g} te avisó`}</Rotulo>
+        <Rotulo className="mt-6 text-white/70">{monto ? 'Pago bloqueado' : `${quien} te avisó`}</Rotulo>
         <h2 className="mt-1 font-display text-[44px] font-extrabold leading-[0.95] tracking-[-0.03em]">
-          {monto ? `Protegiste US$${monto}` : `No era ${g}`}
+          {monto ? `Protegiste US$${monto}` : 'Era una estafa'}
         </h2>
         <p className="mt-4 text-[18px] leading-relaxed text-white/90">
           {monto ? (
             <>
               Casi <strong>2 meses de remesa</strong>.{' '}
-              {porCarlos ? `${g} confirmó desde su teléfono que no era él.` : 'Cancelaste el pago a tiempo.'} La plata nunca salió de tu cuenta.
+              {porFamilia ? `${como}: era una estafa.` : 'Cancelaste el pago a tiempo.'} La plata nunca salió de tu cuenta.
             </>
           ) : (
             <>
-              {g} confirmó desde su teléfono que <strong>él no te escribió</strong>. No le mandes nada a ese número.
+              {como} que <strong>{quien === g ? 'él no te escribió' : 'ese mensaje no era de la familia'}</strong>. No le mandes nada a ese número.
             </>
           )}
         </p>

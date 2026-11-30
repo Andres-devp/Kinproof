@@ -5,9 +5,8 @@ import { useEffect, useState } from 'react';
 import { Phone, PhoneOff } from 'lucide-react';
 import { Boton, Rotulo } from '@/components/ui';
 import { ESCENARIOS } from '@/lib/escenarios';
-import { guardian, primerNombre } from '@/lib/familia';
 import { FRASES } from '@/lib/frases';
-import { useDemo } from '@/lib/store';
+import { etiquetaLlamar, useContactoParaLlamar, useDemo } from '@/lib/store';
 import { hablar } from '@/lib/voz';
 
 export function LlamadaEntrante() {
@@ -76,8 +75,8 @@ export function Intervencion() {
   const colgar = useDemo((s) => s.colgar);
   const cerrar = useDemo((s) => s.cerrarIntervencion);
   const llamar = useDemo((s) => s.llamarVerificado);
+  const contacto = useContactoParaLlamar();
   const [restan, setRestan] = useState(30);
-  const g = guardian();
 
   useEffect(() => {
     hablar(FRASES.intervencion());
@@ -110,7 +109,7 @@ export function Intervencion() {
             llamar();
           }}
         >
-          Llamar a {primerNombre(g)} a su número verificado
+          {etiquetaLlamar(contacto)}
         </Boton>
         <button type="button" onClick={cerrar} disabled={restan > 0} className="min-h-[44px] text-[15px] text-white/80 underline underline-offset-4 disabled:no-underline disabled:opacity-60">
           {restan > 0 ? `Podrás seguir en ${restan} s` : 'Seguir de todos modos'}

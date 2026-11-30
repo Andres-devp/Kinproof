@@ -5,7 +5,7 @@ import { Phone } from 'lucide-react';
 import { Boton, Rotulo } from '@/components/ui';
 import { GRAFO, guardian, primerNombre } from '@/lib/familia';
 import { FRASES } from '@/lib/frases';
-import { useDemo } from '@/lib/store';
+import { etiquetaLlamar, useContactoParaLlamar, useDemo } from '@/lib/store';
 import { hablar } from '@/lib/voz';
 
 /** En la demo el reloj corre 30× más rápido: 15 minutos ≈ 30 segundos. */
@@ -16,6 +16,7 @@ export function PausaCuidado() {
   const saltarEspera = useDemo((s) => s.saltarEspera);
   const segunda = useDemo((s) => s.segundaConfirmacion);
   const llamar = useDemo((s) => s.llamarVerificado);
+  const contacto = useContactoParaLlamar();
   const g = guardian();
   const totalMs = GRAFO.reglasAceptadas.minutosEspera * 60_000;
   const [ahora, setAhora] = useState(() => Date.now());
@@ -90,8 +91,8 @@ export function PausaCuidado() {
       </div>
 
       <div className="mt-auto flex flex-col gap-2 px-4 pb-3 pt-4">
-        <Boton onClick={llamar} icono={<Phone className="size-[18px]" aria-hidden />}>
-          Llamar a {primerNombre(g)}
+        <Boton onClick={() => llamar()} icono={<Phone className="size-[18px]" aria-hidden />}>
+          {etiquetaLlamar(contacto)}
         </Boton>
         <Boton variante="texto" onClick={saltarEspera}>
           Saltar espera (demo)

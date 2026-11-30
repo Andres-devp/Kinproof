@@ -6,7 +6,7 @@ import { ESCENARIOS, type EscenarioId } from '@/lib/escenarios';
 import { useDemo } from '@/lib/store';
 import { setSilencio } from '@/lib/voz';
 
-const PUNTO: Record<EscenarioId, string> = { E1: 'bg-rojo', E2: 'bg-verde', E3: 'bg-verde' };
+const PUNTO: Record<EscenarioId, string> = { E1: 'bg-rojo', E2: 'bg-verde', E3: 'bg-verde', E5: 'bg-ambar' };
 
 export function PresenterPanel() {
   const recibir = useDemo((s) => s.recibirMensaje);
@@ -30,8 +30,11 @@ export function PresenterPanel() {
         </button>
       </div>
 
+      <p className="mt-1.5 text-[13px] leading-snug text-tinta-2">
+        Elige qué le llega a Rosa. Cada escenario reinicia su chat y las alertas de Carlos.
+      </p>
       <div className="mt-3 border-t border-linea">
-        {(Object.keys(ESCENARIOS) as EscenarioId[]).map((k) => {
+        {(['E1', 'E2', 'E3'] as EscenarioId[]).map((k) => {
           const e = ESCENARIOS[k];
           const activo = mensaje?.escenario === k;
           return (
@@ -62,8 +65,22 @@ export function PresenterPanel() {
         >
           <span className="w-6 font-mono text-[12px] text-tinta-3">E4</span>
           <PhoneIncoming className="size-3.5 text-rojo" aria-hidden />
-          <span className="flex-1">Llamada en curso</span>
-          <span className="font-mono text-[11px] text-tinta-3">simulada</span>
+          <span className="flex-1">Estafa por llamada</span>
+          <span className="font-mono text-[11px] text-tinta-3">voz clonada</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            recibir('E5');
+            setTab('rosa');
+          }}
+          className={fila}
+          aria-current={mensaje?.escenario === 'E5'}
+        >
+          <span className="w-6 font-mono text-[12px] text-tinta-3">E5</span>
+          <span className={`size-2 rounded-full ${PUNTO.E5}`} aria-hidden />
+          <span className={`flex-1 ${mensaje?.escenario === 'E5' ? 'font-bold' : ''}`}>{ESCENARIOS.E5.etiqueta}</span>
+          <span className="font-mono text-[11px] text-tinta-3">número real</span>
         </button>
         <button
           type="button"
@@ -84,7 +101,7 @@ export function PresenterPanel() {
         <label className="flex cursor-pointer items-center gap-2">
           <input type="checkbox" checked={modoVivo} onChange={(e) => setModoVivo(e.target.checked)} className="peer sr-only" />
           <span className="relative h-[18px] w-8 rounded-full bg-linea transition after:absolute after:left-[3px] after:top-[3px] after:size-3 after:rounded-full after:bg-white after:transition peer-checked:bg-cobalto peer-checked:after:translate-x-[14px] peer-focus-visible:ring-2 peer-focus-visible:ring-cobalto/40" />
-          E1–E3 con IA en vivo
+          Usar la IA real (más lento)
         </label>
         <button
           type="button"

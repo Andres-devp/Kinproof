@@ -6,6 +6,7 @@ import { useDemo } from '@/lib/store';
 import { ClaveFamiliar } from './clave-familiar';
 import { Intervencion, LlamadaEntrante, PildoraLlamada } from './llamada-overlay';
 import { PausaCuidado } from './pausa-cuidado';
+import { LlamadaFamiliarRosa } from '@/components/llamada-familiar';
 import { MensajesApp } from './mensajes-app';
 import { Analizando, Bloqueado, Enviar, Inicio, Pagado, Revision } from './pantallas';
 import { SubirCaptura } from './subir-captura';
@@ -20,6 +21,7 @@ export function RosaApp() {
   const llamada = useDemo((s) => s.llamada);
   const intervencion = useDemo((s) => s.intervencion);
   const app = useDemo((s) => s.appRosa);
+  const llamadaFamiliar = useDemo((s) => s.llamadaFamiliar);
   const sinCabecera = pantalla !== 'inicio';
 
   return (
@@ -36,6 +38,7 @@ export function RosaApp() {
 
       <AnimatePresence>{llamada === 'entrante' && <LlamadaEntrante />}</AnimatePresence>
       <AnimatePresence>{intervencion && <Intervencion />}</AnimatePresence>
+      <AnimatePresence>{llamadaFamiliar && <LlamadaFamiliarRosa />}</AnimatePresence>
     </div>
   );
 }

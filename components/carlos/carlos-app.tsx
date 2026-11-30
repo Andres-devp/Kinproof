@@ -17,6 +17,7 @@ import { LogoMark } from '@/components/logo';
 import { Boton, Rotulo } from '@/components/ui';
 import { GRAFO } from '@/lib/familia';
 import { type Alerta, useDemo } from '@/lib/store';
+import { LlamadaFamiliarCarlos } from '@/components/llamada-familiar';
 import { BadgeAhorro } from './badge-ahorro';
 
 const fmt = (n: number) => n.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -87,6 +88,7 @@ function TarjetaAlerta({ a }: { a: Alerta }) {
   const responder = useDemo((s) => s.carlosResponde);
   const llamar = useDemo((s) => s.carlosLlamaAMama);
   const esPausa = a.tipo === 'pausa';
+  const robado = useDemo((s) => s.mensaje?.escenario === 'E5');
 
   if (a.resuelta) {
     return (
@@ -117,6 +119,11 @@ function TarjetaAlerta({ a }: { a: Alerta }) {
       </div>
       <p className="mt-1.5 font-display text-[23px] font-extrabold leading-[1.05] tracking-[-0.01em]">{a.titulo}</p>
       <p className="mt-1 font-mono text-[11.5px] leading-snug text-white/80">{a.texto}</p>
+      {esPausa && (
+        <p className="mt-2 text-[12.5px] font-medium text-white/90">
+          {a.faceIdFallido ? '🔒 Face ID no te reconoció. Solo Carlos puede aprobar este pago.' : robado ? '🔒 Para aprobar se pide Face ID.' : 'La alerta también les llegó a Ana y Luis.'}
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Boton variante="peligro" className="col-span-2" onClick={() => responder('no_soy_yo')} icono={<ShieldX className="size-[18px]" aria-hidden />}>
           No soy yo
@@ -138,6 +145,9 @@ export function CarlosApp() {
   const alertas = useDemo((s) => s.alertasCarlos);
   const feed = useDemo((s) => s.feedCarlos);
   const enviar = useDemo((s) => s.enviarAMama);
+  const llamada = useDemo((s) => s.llamadaFamiliar);
+  const llamarMama = useDemo((s) => s.carlosLlamaAMama);
+  const robado = useDemo((s) => s.mensaje?.escenario === 'E5');
   const pendientes = alertas.filter((a) => !a.resuelta);
   const visibles = pendientes.length ? pendientes.slice(0, 1) : alertas.slice(0, 1);
 
@@ -149,7 +159,13 @@ export function CarlosApp() {
   return (
     <div className="relative h-full">
       <Push />
+      <AnimatePresence>{llamada && <LlamadaFamiliarCarlos />}</AnimatePresence>
       <div className="h-full overflow-y-auto no-scrollbar text-tinta">
+        {robado && (
+          <p className="bg-tinta px-4 py-2 text-[12.5px] font-bold leading-snug text-white">
+            📵 Escenario E5: a Carlos le robaron este celular. Lo tiene el ladrón, que intenta aprobar el pago.
+          </p>
+        )}
         <section className="px-4 pb-4 pt-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -165,9 +181,14 @@ export function CarlosApp() {
             <span className="mr-1 text-[20px] text-tinta-3">US$</span>
             {fmt(saldo)}
           </p>
-          <Boton className="mt-4 min-h-[52px]! text-[16px]!" onClick={() => enviar(ENVIO_USD)} disabled={saldo < ENVIO_USD} icono={<ArrowUpRight className="size-4" aria-hidden />}>
-            Enviar US${ENVIO_USD} a mamá
-          </Boton>
+          <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+            <Boton className="min-h-[52px]! text-[16px]!" onClick={() => enviar(ENVIO_USD)} disabled={saldo < ENVIO_USD} icono={<ArrowUpRight className="size-4" aria-hidden />}>
+              Enviar US${ENVIO_USD}
+            </Boton>
+            <Boton variante="secundario" className="min-h-[52px]! w-auto! px-4! text-[16px]!" onClick={llamarMama} icono={<Phone className="size-4" aria-hidden />} aria-label="Llamar a mamá">
+              Mamá
+            </Boton>
+          </div>
           <BadgeAhorro montoUSD={ENVIO_USD} />
         </section>
 

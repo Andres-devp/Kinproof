@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { Phone, Volume2, X } from 'lucide-react';
 import { Boton, IconoDePrueba, Rotulo } from '@/components/ui';
 import { familiarPorId, guardian, primerNombre } from '@/lib/familia';
-import { useDemo } from '@/lib/store';
+import { etiquetaLlamar, useContactoParaLlamar, useDemo } from '@/lib/store';
 import type { Riesgo } from '@/lib/types';
 import { hablar } from '@/lib/voz';
 
@@ -23,6 +23,7 @@ export function VeredictoCard() {
   const pagarIgual = useDemo((s) => s.pagarIgual);
   const pagar = useDemo((s) => s.pagar);
   const llamar = useDemo((s) => s.llamarVerificado);
+  const contacto = useContactoParaLlamar();
   const volver = useDemo((s) => s.volverInicio);
   const clave = useDemo((s) => s.clave);
   const pago = useDemo((s) => s.pago);
@@ -34,7 +35,7 @@ export function VeredictoCard() {
 
   if (!v) return null;
   const t = TONO[v.riesgo];
-  const nombre = primerNombre(familiarPorId(v.familiarSuplantado)) || primerNombre(guardian());
+  const nombre = primerNombre(familiarPorId(v.familiarSuplantado ?? v.familiarVerificado)) || primerNombre(guardian());
   const puedePreguntar = v.acciones.includes('preguntar_clave') && clave.estado === 'idle';
 
   return (
@@ -94,8 +95,8 @@ export function VeredictoCard() {
         )}
         {puedePreguntar && <Boton variante={pago ? 'secundario' : 'primario'} onClick={preguntarClave}>Pregúntale algo que solo {nombre} sabe</Boton>}
         {v.acciones.includes('llamar_verificado') && (
-          <Boton variante={puedePreguntar || pago ? 'secundario' : 'primario'} onClick={llamar} icono={<Phone className="size-[18px]" aria-hidden />}>
-            Llamar a {primerNombre(guardian())} a su número
+          <Boton variante={puedePreguntar || pago ? 'secundario' : 'primario'} onClick={() => llamar()} icono={<Phone className="size-[18px]" aria-hidden />}>
+            {etiquetaLlamar(contacto)}
           </Boton>
         )}
         {v.acciones.includes('pagar') && (

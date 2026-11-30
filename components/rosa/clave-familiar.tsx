@@ -6,7 +6,7 @@ import { Check, KeyRound, X } from 'lucide-react';
 import { Boton, Rotulo } from '@/components/ui';
 import { familiarPorId, guardian, primerNombre } from '@/lib/familia';
 import { FRASES } from '@/lib/frases';
-import { useDemo } from '@/lib/store';
+import { etiquetaLlamar, useContactoParaLlamar, useDemo } from '@/lib/store';
 import { hablar } from '@/lib/voz';
 
 /** "Pregúntale algo que solo Carlos sabe": la IA puede clonar la voz, pero no los recuerdos. */
@@ -18,6 +18,7 @@ export function ClaveFamiliar() {
   const pago = useDemo((s) => s.pago);
   const cancelar = useDemo((s) => s.cancelarPago);
   const llamar = useDemo((s) => s.llamarVerificado);
+  const contacto = useContactoParaLlamar();
   const verVeredicto = () => useDemo.setState({ pantallaRosa: 'veredicto' });
   const nombre = primerNombre(familiarPorId(v?.familiarSuplantado ?? v?.familiarVerificado)) || primerNombre(guardian());
 
@@ -94,7 +95,7 @@ export function ClaveFamiliar() {
               No pagar · cancelar US${pago.montoUSD}
             </Boton>
           )}
-          <Boton variante={pago && clave.estado === 'fallo' ? 'secundario' : 'primario'} onClick={llamar}>Llamar a {primerNombre(guardian())} a su número</Boton>
+          <Boton variante={pago && clave.estado === 'fallo' ? 'secundario' : 'primario'} onClick={() => llamar()}>{etiquetaLlamar(contacto)}</Boton>
           <Boton variante="secundario" onClick={verVeredicto}>
             Ver las pruebas
           </Boton>

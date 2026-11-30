@@ -51,7 +51,15 @@ El teléfono de Rosa tiene dos apps: **Mensajes** (donde escribe el estafador) y
 5. Contraste: en el panel envía **E3 · Ana** y págale a la Sra. Carmen: cuenta de siempre, pasa sin frenos.
 6. **Prueba el tuyo:** en Belo toca **"¿Eres tú?"** y pega un mensaje o sube una captura. También puedes compartir la captura desde el chat (ícono de compartir → Belo).
 
-Extras: **E4 · Llamada** simula una llamada en curso ("Cuelga primero"), y **E2** muestra a Carlos real escribiendo desde su número verificado (verde).
+Extras:
+- **E5 · Celular robado de Carlos:** el mensaje llega desde el número **real** de Carlos, pero pide plata para una cuenta que nadie de la familia usa y su cuenta se abrió hace poco en un celular nuevo → **ámbar**. Kinproof manda a llamar a **Ana** (no a Carlos, porque su celular puede estar en otras manos). Si el ladrón intenta aprobar la pausa con «Sí, soy yo», Face ID no lo reconoce.
+- **E4 · Estafa por llamada:** "Carlos" (voz clonada) llama a Rosa y le manda el número mientras hablan. Si Rosa intenta pagar con la llamada activa, Kinproof la detiene: "Cuelga primero".
+- **E2:** Carlos real escribe desde su número verificado (verde).
+- **Llamadas reales entre teléfonos:** "Llamar a …" llama siempre a un número de confianza (al familiar suplantado, a otro familiar si el número puede estar comprometido, o al número oficial del banco). Si Rosa llama a Carlos, le suena en su teléfono; Carlos también puede llamar a mamá.
+
+### Panel del presentador
+
+Elige qué le llega a Rosa (E1–E5) y reinicia la demo. El interruptor **"Usar la IA real"** hace que los escenarios se analicen con el modelo en vivo (`/api/escudo`) en vez de las respuestas precargadas: mismo resultado (las reglas deciden), pero más lento y gastando la API. Sin él, la demo es instantánea y nunca depende de internet.
 
 ## Integración con Belo
 
