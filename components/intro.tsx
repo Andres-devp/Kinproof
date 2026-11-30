@@ -32,7 +32,7 @@ const PASOS = [
   {
     icono: MessageSquareWarning,
     titulo: 'Llega un pedido de plata',
-    texto: 'Desde un número nuevo, con prisa y pidiendo secreto. Rosa toca «¿Eres tú?» o comparte la captura del chat.',
+    texto: 'Por chat, desde un número nuevo, con prisa y pidiendo secreto. Rosa abre Belo para pagar. Como la cuenta es nueva, Kinproof frena el pago y le pide la captura del chat.',
   },
   {
     icono: ShieldCheck,

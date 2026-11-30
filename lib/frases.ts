@@ -7,6 +7,8 @@ export const FRASES = {
   claveFallo: (nombre: string) => `No supo la respuesta, Rosa. ${nombre} sí la sabe. No le mandes nada.`,
   claveAcierto: (nombre: string) => `Respondió bien. Es ${nombre}.`,
   pausa: (guardian: string) => `Tú elegiste que los pagos a cuentas nuevas esperen a ${guardian}. Ya le avisamos.`,
+  cancelado: (monto: number) => `Bien hecho, Rosa. Protegiste ${monto} dólares. La plata nunca salió de tu cuenta.`,
+  avisoGuardian: (guardian: string) => `${guardian} confirmó que no te escribió él. No le mandes nada a ese número.`,
   intervencion: () => 'Rosa, estás en una llamada. Los estafadores piden plata mientras hablan. Cuelga primero.',
 };
 

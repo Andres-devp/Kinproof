@@ -25,6 +25,8 @@ export function VeredictoCard() {
   const llamar = useDemo((s) => s.llamarVerificado);
   const volver = useDemo((s) => s.volverInicio);
   const clave = useDemo((s) => s.clave);
+  const pago = useDemo((s) => s.pago);
+  const cancelar = useDemo((s) => s.cancelarPago);
 
   useEffect(() => {
     if (v?.explicacion) hablar(v.explicacion);
@@ -85,9 +87,14 @@ export function VeredictoCard() {
       </section>
 
       <div className="mt-auto flex flex-col gap-2 px-4 pb-2 pt-3">
-        {puedePreguntar && <Boton onClick={preguntarClave}>Pregúntale algo que solo {nombre} sabe</Boton>}
+        {pago && v.riesgo !== 'verde' && (
+          <Boton variante="exito" onClick={cancelar}>
+            No pagar · cancelar US${pago.montoUSD}
+          </Boton>
+        )}
+        {puedePreguntar && <Boton variante={pago ? 'secundario' : 'primario'} onClick={preguntarClave}>Pregúntale algo que solo {nombre} sabe</Boton>}
         {v.acciones.includes('llamar_verificado') && (
-          <Boton variante={puedePreguntar ? 'secundario' : 'primario'} onClick={llamar} icono={<Phone className="size-[18px]" aria-hidden />}>
+          <Boton variante={puedePreguntar || pago ? 'secundario' : 'primario'} onClick={llamar} icono={<Phone className="size-[18px]" aria-hidden />}>
             Llamar a {primerNombre(guardian())} a su número
           </Boton>
         )}

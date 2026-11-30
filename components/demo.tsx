@@ -74,7 +74,7 @@ export function Demo() {
         <div className="px-1 pb-1">
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-cobalto">Demo interactiva</p>
           <h2 className="mt-1 font-display text-[32px] font-extrabold leading-none tracking-[-0.02em]">Dos teléfonos, una familia.</h2>
-          <p className="mt-2 text-[15px] font-medium leading-snug text-tinta-2">Rosa recibe el mensaje; Carlos, su hijo, recibe las alertas. Cambia de teléfono con las pestañas.</p>
+          <p className="mt-2 text-[15px] font-medium leading-snug text-tinta-2">Rosa tiene dos apps: su chat y Belo. Kinproof vive dentro de Belo y actúa cuando ella va a pagar. Carlos, su hijo, recibe las alertas. Cambia de teléfono con las pestañas.</p>
         </div>
         <TabsMovil />
         <Guia compacta />
@@ -112,8 +112,15 @@ export function Demo() {
             una familia.
           </h2>
           <p className="mt-3 text-[15.5px] font-medium leading-relaxed text-tinta-2">
-            A la izquierda, Rosa: la mamá que recibe el mensaje. A la derecha, Carlos: su hijo en Chile, que recibe las alertas. Sigue los pasos.
+            A la izquierda, Rosa: la mamá. Tiene dos apps, su chat y Belo. A la derecha, Carlos: su hijo en Chile, que recibe las alertas.
           </p>
+          <div className="mt-4 border-l-2 border-cobalto pl-3 text-[14px] leading-relaxed text-tinta-2">
+            <p className="font-bold text-tinta">Kinproof no lee el chat.</p>
+            <p>
+              Vive dentro de Belo y actúa en dos momentos: <strong className="text-tinta">al pagar a una cuenta nueva</strong> (frena el pago y pide la
+              captura) o cuando Rosa <strong className="text-tinta">comparte una captura</strong> desde el chat.
+            </p>
+          </div>
         </div>
         <Guia />
         <PresenterPanel />

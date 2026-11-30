@@ -4,10 +4,28 @@ import { toast } from 'sonner';
 import { create } from 'zustand';
 import { ESCENARIOS, type EscenarioId, veredictoCacheado } from './escenarios';
 import { GRAFO, familiarPorId, guardian, primerNombre } from './familia';
-import { plano } from './reglas';
+import { esCuentaConocida, plano } from './reglas';
 import type { Prueba, Veredicto } from './types';
 
-export type PantallaRosa = 'inicio' | 'analizando' | 'veredicto' | 'clave' | 'pausa' | 'bloqueado' | 'pagado' | 'probar';
+export type PantallaRosa = 'inicio' | 'enviar' | 'revision' | 'analizando' | 'veredicto' | 'clave' | 'pausa' | 'bloqueado' | 'pagado' | 'probar';
+
+/** Apps del teléfono de Rosa: el chat (donde escribe el estafador) y Belo (donde está la plata). */
+export type AppRosa = 'mensajes' | 'belo';
+
+/** Pago que Rosa está armando en Belo. Kinproof lo revisa ANTES de que salga la plata. */
+export interface PagoBorrador {
+  montoUSD: number;
+  cuenta: string;
+  banco?: string;
+  cuentaConocida: boolean;
+  /** Datos que Rosa copió del mensaje del chat. */
+  desdeMensaje: boolean;
+}
+
+export interface Cierre {
+  montoUSD: number;
+  por: 'carlos' | 'rosa';
+}
 
 export interface MensajeChat {
   id: string;
@@ -48,6 +66,11 @@ export interface ItemFeed {
 type EstadoClave = { estado: 'idle' | 'esperando' | 'fallo' | 'acierto'; pregunta: string; respuesta?: string };
 
 interface DemoState {
+  appRosa: AppRosa;
+  pago: PagoBorrador | null;
+  cierre: Cierre | null;
+  /** Último pago que pasó sin frenos por ir a una cuenta de siempre. */
+  pagoLibre: boolean;
   mensaje: MensajeChat | null;
   pantallaRosa: PantallaRosa;
   veredicto: Veredicto | null;
@@ -70,6 +93,12 @@ interface DemoState {
   sinLeerRosa: number;
 
   recibirMensaje: (id: EscenarioId) => void;
+  abrirApp: (app: AppRosa) => void;
+  abrirEnviar: () => void;
+  confirmarEnvio: () => void;
+  pagoSinMensaje: () => void;
+  compartirConBelo: () => void;
+  cancelarPago: () => void;
   analizar: () => Promise<void>;
   analizarPropio: (p: { texto: string; remitente?: string; imagenDataUrl?: string }) => Promise<void>;
   abrirProbar: () => void;
@@ -103,6 +132,10 @@ const FEED_INICIAL = (): ItemFeed[] => [
 ];
 
 const INICIAL = () => ({
+  appRosa: 'mensajes' as AppRosa,
+  pago: null as PagoBorrador | null,
+  cierre: null as Cierre | null,
+  pagoLibre: false,
   mensaje: mensajeDe('E1'),
   pantallaRosa: 'inicio' as PantallaRosa,
   veredicto: null as Veredicto | null,
@@ -175,6 +208,30 @@ export const useDemo = create<DemoState>((set, get) => {
     set({ veredicto: { ...v, pruebas: [p, ...v.pruebas.filter((x) => x.texto !== p.texto)].slice(0, 4) } });
   };
 
+  /** Pausa de cuidado: el pago queda retenido y el guardián recibe la alerta. */
+  const iniciarPausa = (montoUSD: number, cuenta: string) => {
+    const { alertasCarlos, tabMovil, sinLeerCarlos, feedCarlos } = get();
+    const pausa: Pausa = { id: id(), montoUSD, cuenta, inicio: Date.now(), estado: 'esperando' };
+    set({
+      pausa,
+      appRosa: 'belo',
+      pantallaRosa: 'pausa',
+      alertasCarlos: [
+        {
+          id: pausa.id,
+          tipo: 'pausa',
+          titulo: `Mamá quiere pagar US$${montoUSD} a una cuenta nueva`,
+          texto: `${cuenta} · no es de nadie de la familia. ¿Eres tú quien se lo pidió?`,
+          ts: Date.now(),
+        },
+        ...alertasCarlos.map((a) => (a.tipo === 'suplantacion' ? { ...a, resuelta: true } : a)),
+      ],
+      vibrarCarlos: Date.now(),
+      sinLeerCarlos: tabMovil === 'rosa' ? sinLeerCarlos + 1 : 0,
+      feedCarlos: [{ id: id(), icono: '⏸️', texto: `Pago de US$${montoUSD} en pausa de cuidado`, detalle: cuenta, ts: Date.now(), tono: 'rojo' }, ...feedCarlos],
+    });
+  };
+
   return {
     ...INICIAL(),
     modoVivo: false,
@@ -184,6 +241,10 @@ export const useDemo = create<DemoState>((set, get) => {
       const s = get();
       set({
         mensaje: mensajeDe(e),
+        appRosa: 'mensajes',
+        pago: null,
+        cierre: null,
+        pagoLibre: false,
         pantallaRosa: 'inicio',
         veredicto: null,
         error: null,
@@ -192,6 +253,65 @@ export const useDemo = create<DemoState>((set, get) => {
         intervencion: false,
         intervencionVista: false,
         sinLeerRosa: s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0,
+      });
+    },
+
+    abrirApp: (app) => set({ appRosa: app }),
+
+    abrirEnviar: () => {
+      const { mensaje } = get();
+      const e = mensaje?.escenario ? ESCENARIOS[mensaje.escenario] : undefined;
+      const x = e?.extraccion;
+      const pago: PagoBorrador | null =
+        x?.pide_dinero && x.cuenta_destino && x.monto
+          ? {
+              montoUSD: x.monto.valor,
+              cuenta: x.cuenta_destino,
+              banco: e?.banco,
+              cuentaConocida: esCuentaConocida(x.cuenta_destino, GRAFO),
+              desdeMensaje: true,
+            }
+          : null;
+      set({ appRosa: 'belo', pantallaRosa: 'enviar', pago, veredicto: null, pausa: null, cierre: null, error: null });
+    },
+
+    confirmarEnvio: () => {
+      const { pago, saldoRosaUSD } = get();
+      if (!pago) return;
+      const umbral = GRAFO.reglasAceptadas.pausaBeneficiarioNuevoUSD;
+      // Cuenta de siempre o monto chico: Kinproof no estorba, el pago sale de una.
+      if (pago.cuentaConocida || pago.montoUSD < umbral) {
+        set({ pantallaRosa: 'pagado', pagoLibre: true, saldoRosaUSD: Math.max(0, saldoRosaUSD - pago.montoUSD) });
+        return;
+      }
+      // Cuenta nueva y monto alto: Kinproof frena el pago antes de que salga la plata.
+      set({ pantallaRosa: 'revision' });
+    },
+
+    pagoSinMensaje: () => {
+      const { pago } = get();
+      if (!pago) return;
+      iniciarPausa(pago.montoUSD, pago.cuenta);
+    },
+
+    compartirConBelo: () => {
+      set({ appRosa: 'belo' });
+      void get().analizar();
+    },
+
+    cancelarPago: () => {
+      const s = get();
+      const monto = s.pausa?.montoUSD ?? s.pago?.montoUSD ?? s.veredicto?.montoUSD ?? 0;
+      set({
+        pausa: s.pausa ? { ...s.pausa, estado: 'bloqueado' } : null,
+        pago: null,
+        pantallaRosa: 'bloqueado',
+        cierre: { montoUSD: monto, por: 'rosa' },
+        protegidoUSD: s.protegidoUSD + monto,
+        alertasCarlos: s.alertasCarlos.map((a) => ({ ...a, resuelta: true })),
+        feedCarlos: monto
+          ? [{ id: id(), icono: '🛡️', texto: `Mamá canceló un pago de US$${monto}`, detalle: 'Kinproof le mostró que no eras tú', ts: Date.now(), tono: 'verde' }, ...s.feedCarlos]
+          : s.feedCarlos,
       });
     },
 
@@ -266,41 +386,25 @@ export const useDemo = create<DemoState>((set, get) => {
     },
 
     pagar: () => {
-      const { veredicto, saldoRosaUSD } = get();
-      const monto = veredicto?.montoUSD ?? 0;
+      const { veredicto, pago, saldoRosaUSD } = get();
+      const monto = pago?.montoUSD ?? veredicto?.montoUSD ?? 0;
       set({ pantallaRosa: 'pagado', saldoRosaUSD: Math.max(0, saldoRosaUSD - monto) });
     },
 
     pagarIgual: () => {
-      const { veredicto, llamada, intervencionVista, alertasCarlos, tabMovil, sinLeerCarlos, feedCarlos } = get();
-      if (!veredicto) return;
+      const { veredicto, pago, llamada, intervencionVista } = get();
+      if (!veredicto && !pago) return;
       if (llamada === 'activa' && !intervencionVista) {
         set({ intervencion: true });
         return;
       }
-      if (!veredicto.requierePausa) {
+      if (veredicto && !veredicto.requierePausa && !pago) {
         get().pagar();
         return;
       }
-      const cuenta = veredicto.extraccion.cuenta_destino ?? 'cuenta nueva';
-      const pausa: Pausa = { id: id(), montoUSD: veredicto.montoUSD, cuenta, inicio: Date.now(), estado: 'esperando' };
-      set({
-        pausa,
-        pantallaRosa: 'pausa',
-        alertasCarlos: [
-          {
-            id: pausa.id,
-            tipo: 'pausa',
-            titulo: `Mamá quiere pagar US$${pausa.montoUSD} a una cuenta nueva`,
-            texto: `${cuenta} · no es de nadie de la familia. ¿Eres tú quien se lo pidió?`,
-            ts: Date.now(),
-          },
-          ...alertasCarlos,
-        ],
-        vibrarCarlos: Date.now(),
-        sinLeerCarlos: tabMovil === 'rosa' ? sinLeerCarlos + 1 : 0,
-        feedCarlos: [{ id: id(), icono: '⏸️', texto: `Pago de US$${pausa.montoUSD} en pausa de cuidado`, detalle: cuenta, ts: Date.now(), tono: 'rojo' }, ...feedCarlos],
-      });
+      const monto = pago?.montoUSD ?? veredicto?.montoUSD ?? 0;
+      const cuenta = pago?.cuenta ?? veredicto?.extraccion.cuenta_destino ?? 'cuenta nueva';
+      iniciarPausa(monto, cuenta);
     },
 
     llamarVerificado: () => {
@@ -322,37 +426,53 @@ export const useDemo = create<DemoState>((set, get) => {
         set({ pausa: { ...p, estado: 'aprobado' }, pantallaRosa: 'pagado', saldoRosaUSD: Math.max(0, get().saldoRosaUSD - p.montoUSD) });
       } else {
         const s = get();
-        set({ pausa: { ...p, estado: 'bloqueado' }, pantallaRosa: 'bloqueado', protegidoUSD: s.protegidoUSD + p.montoUSD });
+        set({ pausa: { ...p, estado: 'bloqueado' }, pago: null, pantallaRosa: 'bloqueado', cierre: { montoUSD: p.montoUSD, por: 'rosa' }, protegidoUSD: s.protegidoUSD + p.montoUSD });
       }
     },
 
     carlosResponde: (decision) => {
       const s = get();
-      const p = s.pausa;
+      const p = s.pausa && (s.pausa.estado === 'esperando' || s.pausa.estado === 'segunda_confirmacion') ? s.pausa : null;
       const alertas = s.alertasCarlos.map((a) => (a.tipo === 'pausa' || a.tipo === 'suplantacion' ? { ...a, resuelta: true } : a));
+      const sinLeerRosa = s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0;
+      // Plata en juego: la pausa activa o el pago que Rosa está armando en Belo.
+      const monto = p?.montoUSD ?? s.pago?.montoUSD ?? 0;
+
       if (decision === 'no_soy_yo') {
-        if (p && (p.estado === 'esperando' || p.estado === 'segunda_confirmacion')) {
-          set({
-            pausa: { ...p, estado: 'bloqueado' },
-            pantallaRosa: 'bloqueado',
-            protegidoUSD: s.protegidoUSD + p.montoUSD,
-            alertasCarlos: alertas,
-            sinLeerRosa: s.tabMovil === 'carlos' ? s.sinLeerRosa + 1 : 0,
-            feedCarlos: [{ id: id(), icono: '🛡️', texto: `Bloqueaste un pago de US$${p.montoUSD}`, detalle: 'Mamá está protegida', ts: Date.now(), tono: 'verde' }, ...s.feedCarlos],
-          });
-          toast.success(`🛡️ Rosa acaba de proteger US$${p.montoUSD}`, { description: 'Casi 2 meses de remesa.' });
-        } else {
-          set({ alertasCarlos: alertas });
-          sumarPrueba({ icono: '🛡️', texto: `${primerNombre(guardian())} confirmó desde su teléfono: no es él.`, peso: 13 });
-          toast('Le avisamos a mamá: no eres tú', { description: 'Si intenta pagar, el pago te espera.' });
-        }
+        // Siempre se refleja en el teléfono de Rosa, esté en la pantalla que esté.
+        set({
+          pausa: p ? { ...p, estado: 'bloqueado' } : s.pausa,
+          pago: null,
+          appRosa: 'belo',
+          pantallaRosa: 'bloqueado',
+          cierre: { montoUSD: monto, por: 'carlos' },
+          protegidoUSD: s.protegidoUSD + monto,
+          alertasCarlos: alertas,
+          sinLeerRosa,
+          feedCarlos: [
+            monto
+              ? { id: id(), icono: '🛡️', texto: `Bloqueaste un pago de US$${monto}`, detalle: 'Mamá está protegida', ts: Date.now(), tono: 'verde' as const }
+              : { id: id(), icono: '🛡️', texto: 'Le avisaste a mamá que no eres tú', detalle: 'Mamá está protegida', ts: Date.now(), tono: 'verde' as const },
+            ...s.feedCarlos,
+          ],
+        });
+        if (monto) toast.success(`🛡️ Rosa acaba de proteger US$${monto}`, { description: 'Casi 2 meses de remesa.' });
+        else toast('Le avisamos a mamá: no eres tú');
+        return;
+      }
+
+      if (monto) {
+        set({
+          pausa: p ? { ...p, estado: 'aprobado' } : s.pausa,
+          appRosa: 'belo',
+          pantallaRosa: 'pagado',
+          saldoRosaUSD: Math.max(0, s.saldoRosaUSD - monto),
+          alertasCarlos: alertas,
+          sinLeerRosa,
+        });
+        toast('Confirmaste el pago de mamá');
       } else {
-        if (p && p.estado !== 'bloqueado') {
-          set({ pausa: { ...p, estado: 'aprobado' }, pantallaRosa: 'pagado', saldoRosaUSD: Math.max(0, s.saldoRosaUSD - p.montoUSD), alertasCarlos: alertas });
-          toast('Confirmaste el pago de mamá');
-        } else {
-          set({ alertasCarlos: alertas });
-        }
+        set({ alertasCarlos: alertas });
       }
     },
 
@@ -391,7 +511,7 @@ export const useDemo = create<DemoState>((set, get) => {
       get().pagarIgual();
     },
 
-    volverInicio: () => set({ pantallaRosa: 'inicio', veredicto: null, clave: { estado: 'idle', pregunta: GRAFO.recuerdos[0].pregunta }, error: null }),
+    volverInicio: () => set({ pantallaRosa: 'inicio', pago: null, cierre: null, veredicto: null, clave: { estado: 'idle', pregunta: GRAFO.recuerdos[0].pregunta }, error: null }),
 
     setModoVivo: (v) => set({ modoVivo: v }),
 

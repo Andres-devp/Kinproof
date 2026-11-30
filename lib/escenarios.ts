@@ -17,12 +17,14 @@ export interface Escenario {
   extraccion: Extraccion;
   /** Respuesta del impostor / del familiar a la clave familiar. */
   respuestaClave: string;
+  /** Banco del pago móvil, para el formulario de Belo. */
+  banco?: string;
 }
 
 export const ESCENARIOS: Record<EscenarioId, Escenario> = {
   E1: {
     id: 'E1',
-    etiqueta: 'Estafa',
+    etiqueta: 'Estafa · pide US$120',
     remitente: '+58 412 555 0199',
     nombreChat: '+58 412 555 0199',
     hora: '10:42',
@@ -42,10 +44,11 @@ export const ESCENARIOS: Record<EscenarioId, Escenario> = {
       riesgo_ia: 'rojo',
     },
     respuestaClave: 'jaja mami no me acuerdo 😅 apúrate porfa que es urgente',
+    banco: 'Banco de Venezuela',
   },
   E2: {
     id: 'E2',
-    etiqueta: 'Carlos real',
+    etiqueta: 'Carlos real · solo saluda',
     remitente: '+56 9 8123 4567',
     nombreChat: 'Carlos 🇨🇱',
     hora: '10:51',
@@ -86,6 +89,7 @@ export const ESCENARIOS: Record<EscenarioId, Escenario> = {
       riesgo_ia: 'verde',
     },
     respuestaClave: 'Canela, mami 😂',
+    banco: 'Pago móvil · cuenta de siempre',
   },
 };
 

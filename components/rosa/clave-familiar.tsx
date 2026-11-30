@@ -15,6 +15,8 @@ export function ClaveFamiliar() {
   const mensaje = useDemo((s) => s.mensaje);
   const v = useDemo((s) => s.veredicto);
   const pagarIgual = useDemo((s) => s.pagarIgual);
+  const pago = useDemo((s) => s.pago);
+  const cancelar = useDemo((s) => s.cancelarPago);
   const llamar = useDemo((s) => s.llamarVerificado);
   const verVeredicto = () => useDemo.setState({ pantallaRosa: 'veredicto' });
   const nombre = primerNombre(familiarPorId(v?.familiarSuplantado ?? v?.familiarVerificado)) || primerNombre(guardian());
@@ -87,7 +89,12 @@ export function ClaveFamiliar() {
 
       {clave.estado !== 'esperando' && (
         <div className="mt-auto flex flex-col gap-2 px-4 pb-3 pt-4">
-          <Boton onClick={llamar}>Llamar a {primerNombre(guardian())} a su número</Boton>
+          {pago && clave.estado === 'fallo' && (
+            <Boton variante="exito" onClick={cancelar}>
+              No pagar · cancelar US${pago.montoUSD}
+            </Boton>
+          )}
+          <Boton variante={pago && clave.estado === 'fallo' ? 'secundario' : 'primario'} onClick={llamar}>Llamar a {primerNombre(guardian())} a su número</Boton>
           <Boton variante="secundario" onClick={verVeredicto}>
             Ver las pruebas
           </Boton>

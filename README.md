@@ -42,13 +42,16 @@ Kinproof pregunta **"¿esto viene de tu familia de verdad?"**, y eso solo lo pue
 
 ## Pruébalo en 30 segundos
 
-1. Abre la demo → en el teléfono de Rosa toca **"¿Eres tú?"**.
-2. Toca **"Pregúntale algo que solo Carlos sabe"**: el impostor no conoce a la perrita de la familia.
-3. Toca **"Pagar igual"** → pausa de cuidado. En el teléfono de Carlos toca **"No soy yo"** → 🛡️ US$120 protegidos.
-4. En el panel del presentador envía **E2 · Carlos real** → verde: "Es Carlos de verdad".
-5. **Prueba el tuyo:** pega un mensaje o sube una captura de WhatsApp.
+El teléfono de Rosa tiene dos apps: **Mensajes** (donde escribe el estafador) y **Belo**. Kinproof no lee el chat: vive dentro de Belo y actúa cuando Rosa va a pagar.
 
-Extras: **E4 · Llamada** simula una llamada en curso ("Cuelga primero"), y **E3** muestra un pedido legítimo a una cuenta de siempre.
+1. En el chat de Rosa, un número nuevo dice ser Carlos y pide US$120. Toca la app **Belo** abajo.
+2. Toca **"Enviar plata"** → **"Enviar US$120"**. Como es una cuenta nueva y más de US$50, Kinproof **frena el pago** antes de que salga la plata.
+3. Toca **"Sí, revisar la captura"** → rojo: "Ese no es Carlos", con las pruebas.
+4. Toca **"Pagar igual"** → pausa de cuidado. En el teléfono de Carlos toca **"No soy yo"** → 🛡️ US$120 protegidos en el teléfono de Rosa.
+5. Contraste: en el panel envía **E3 · Ana** y págale a la Sra. Carmen: cuenta de siempre, pasa sin frenos.
+6. **Prueba el tuyo:** en Belo toca **"¿Eres tú?"** y pega un mensaje o sube una captura. También puedes compartir la captura desde el chat (ícono de compartir → Belo).
+
+Extras: **E4 · Llamada** simula una llamada en curso ("Cuelga primero"), y **E2** muestra a Carlos real escribiendo desde su número verificado (verde).
 
 ## Integración con Belo
 
